@@ -3,7 +3,7 @@
 A Windows client mod for Valheim with building, crafting, and world tools. Install it beside `valheim.exe` on the PC you play on. It works with a vanilla dedicated server and runs without BepInEx.
 
 - **Current release** 4.0.2
-- **Verified on** Valheim 1.0.31 for Windows (Steam build 26948984, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
+- **Verified on** Valheim 1.0.32 for Windows (Steam build 27032906, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
 - **Open menu** Press **F8** by default. Change the key in Settings.
 
 ## License
@@ -13,6 +13,8 @@ Boneforge Edition is available under the [GNU General Public License v3.0](../..
 This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing are unaffiliated with the project. The mod is available free of charge and comes without warranty.
 
 ## Changelog
+
+- **November 30, 2026 hotfix retest.** Valheaven 4.0.2 passed 404 offline checks on Valheim 1.0.32. The released DLL loaded 168 Harmony patches on both renderers in disposable local worlds. Vulkan passed 46 World Edit checks covering the parts picker, snapping, blueprints and area paste. DirectX 11 passed 15 regression checks, including terrain undo and redo after a tile reload and undoing an interrupted brush stroke. [Valheim 1.0.32 hotfix notes](https://steamcommunity.com/games/892970/announcements/detail/694278903563291154)
 
 - **November 30, 2026 compatibility check.** On 1.0.31, Valheaven 4.0.2 passed 404 offline checks against the installed game assemblies. The released DLL reached the DX11 title screen and patched 168 game methods. A November 28 gameplay log on the same build recorded the menu opening and the nearby taming action succeeding. [Valheim hotfix notes](https://store.steampowered.com/news/app/892970/view/694278903563289240)
 
