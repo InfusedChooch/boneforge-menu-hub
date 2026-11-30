@@ -3,7 +3,7 @@
 A Windows mod menu for Valheim with building, crafting, and world tools. It loads from `version.dll` alongside `valheim.exe` and runs without BepInEx.
 
 - **Current release** 4.0.2
-- **Verified on** Valheim 1.0.30 for Windows (Steam build 26870846, network version 42), including a vanilla dedicated server.
+- **Verified on** Valheim 1.0.31 for Windows (Steam build 26948984, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
 - **Open menu** Press **F8** by default. Change the key in Settings.
 
 ## License
@@ -13,6 +13,8 @@ Boneforge Edition is available under the [GNU General Public License v3.0](../..
 This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing are unaffiliated with the project. The mod is available free of charge and comes without warranty.
 
 ## Changelog
+
+- **November 30, 2026 compatibility check.** On 1.0.31, Valheaven 4.0.2 passed 404 offline checks against the installed game assemblies. The released DLL reached the DX11 title screen and patched 168 game methods. A November 28 gameplay log on the same build recorded the menu opening and the nearby taming action succeeding. [Valheim hotfix notes](https://store.steampowered.com/news/app/892970/view/694278903563289240)
 
 - **4.0.2 (November 25, 2026)** World Edit now preserves independent terrain changes between brush stamps, replays terrain history after a tile reloads, and restores only the pieces removed by placement undo. Menu startup waits for the game’s item database before installing feature hooks.
 

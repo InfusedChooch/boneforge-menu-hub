@@ -1,4 +1,4 @@
-Open Skies 1.0.5 for No Man's Sky
+Open Skies 1.0.6 for No Man's Sky 7.15.1
 Windows x64, Vulkan, offline single-player
 
 Install
@@ -20,8 +20,8 @@ your backup if you replaced another version.dll.
 
 Source
 
-The release corresponds to the open-skies-v1.0.5 tag. Clone the source and its
+This build corresponds to the open-skies-v1.0.6 tag. Clone the source and its
 pinned dependencies with:
-git clone --branch open-skies-v1.0.5 --recurse-submodules https://github.com/InfusedChooch/boneforge-menu-hub.git
+git clone --branch open-skies-v1.0.6 --recurse-submodules https://github.com/InfusedChooch/boneforge-menu-hub.git
 
 See LICENSE.txt and licenses/ for the applicable license texts.

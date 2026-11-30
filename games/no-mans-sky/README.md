@@ -2,8 +2,8 @@
 
 Drop-in No Man's Sky mod menu. You put one file (`version.dll`) next to `NMS.exe` and you're done. No loader needed. Offline singleplayer only.
 
-- **Version:** 1.0.5
-- **Game:** No Man's Sky, Steam build 184271, Windows, Vulkan
+- **Version:** 1.0.6
+- **Verified on:** No Man's Sky 7.15.1 for Windows (Steam build 26924890, NMS.exe version 186923), using Vulkan.
 - **Open menu:** F8 (rebindable in Settings). Q / E switch tabs.
 
 ## Unofficial Disclaimer
@@ -28,10 +28,7 @@ See [CHANGELOG.md](CHANGELOG.md) for every version.
 
 ## Install
 
-Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/open-skies-v1.0.5) and follow its [setup guide](INSTALL.txt).
-
-
-1. Build `version.dll` (below) or grab one from Releases.
+1. Build `version.dll` from [the 1.0.6 source](https://github.com/InfusedChooch/boneforge-menu-hub/tree/open-skies-v1.0.6/games/no-mans-sky) using the steps below, or use a matching build from [Releases](https://github.com/InfusedChooch/boneforge-menu-hub/releases).
 2. Copy it into the game's `Binaries` folder, next to `NMS.exe`, or:
 
 ```powershell

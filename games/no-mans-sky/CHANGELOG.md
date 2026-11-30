@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Updated the game lookups used for Garage customization slots, preview textures and models, Anomaly exit warps, and rebuilding technology when offering a corvette in a new slot.
+- Tested November 30, 2026 on the Windows Steam build of 7.15.1. F8 opened the Vulkan overlay, Q switched pages, and Settings diagnostics reported 146 of 146 features ready. The offline scan resolved 404 of 408 targets. The running game resolved the remaining four movement targets after initializing its metadata. The smoke test stopped at the title screen before loading a save. [Hello Games patch notes](https://www.nomanssky.com/2026/11/holiday-expeditions-2026-7-15-1/)
+
 ## 1.0.5
 
 ### Corvettes (new tab)

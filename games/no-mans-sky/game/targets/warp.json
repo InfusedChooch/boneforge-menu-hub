@@ -319,10 +319,16 @@
             {"callers": true}
           ],
           "entry": "48 89 5C 24 10 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ??"
+        },
+        {
+          "kind": "target",
+          "name": "SpaceshipWarp.WarpToDistantSystem",
+          "hops": [{"callers": true}],
+          "entry": "48 89 5C 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? FF FF B8 ?? ?? 00 00"
         }
       ],
-      "site": {"kind": "entry", "verify": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57"},
-      "seen": {"build": 180836, "func": "0x10CD160", "site": "0x10CD160"}
+      "site": {"kind": "entry", "verify": "41 B8 ?? 00 00 00 48 8B C8 E8 ?? ?? ?? ?? 48 8D 0D"},
+      "seen": {"build": 186923, "func": "0x10F63C0", "site": "0x10F63C0"}
     },
     {
       "name": "Warp.NexusExitEffect",
@@ -340,7 +346,7 @@
         "offset_operand": 1
       },
       "expect_offset": "0xC",
-      "seen": {"build": 180836, "func": "0x10CD160", "site": "0x10D597A"}
+      "seen": {"build": 186923, "func": "0x10F63C0", "site": "0x10FE493"}
     },
     {
       "name": "GalaxyMap.SyncToGameState",
