@@ -28,8 +28,8 @@ See [CHANGELOG.md](CHANGELOG.md) for every version.
 
 ## Install
 
-1. For NMS 7.15.1, build `version.dll` using the [1.0.6 build steps](#build). The latest published Windows ZIP is [1.0.5](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/open-skies-v1.0.5) and predates these compatibility fixes.
-2. Copy it into the game's `Binaries` folder, next to `NMS.exe`, or:
+1. Download the [Open Skies 1.0.6 Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/open-skies-v1.0.6/boneforge-open-skies-v1.0.6-win-x64.zip) for NMS 7.15.1, or [build the DLL from source](#build).
+2. Close the game and back up any existing `Binaries/version.dll`. Extract the ZIP's `version.dll` beside `NMS.exe`. If you built from source, run this command from `games/no-mans-sky`:
 
 ```powershell
 .\Install-OpenSkies.ps1 -Game "D:\SteamLibrary\steamapps\common\No Man's Sky"

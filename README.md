@@ -5,8 +5,8 @@ Boneforge's workspace for PC game mods and modding tools. Game projects live und
 | Game | Project | Download or install |
 | --- | --- | --- |
 | Valheim | [Valheaven Boneforge Edition](games/valheim/) | [Valheaven 4.0.2 for Valheim 1.0.31](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/v4.0.2) |
-| Monster Hunter Wilds | [Boneforge Wilds](games/monster-hunter-wilds/) | [Public Lua menu 0.1.0 for REFramework](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-public-v0.1.0) |
-| No Man's Sky | [Open Skies](games/no-mans-sky/) | [Build Open Skies 1.0.6 for NMS 7.15.1](games/no-mans-sky/#build) |
+| Monster Hunter Wilds | [Boneforge Wilds](games/monster-hunter-wilds/) | [Public Lua menu 0.1.0](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-public-v0.1.0) · [Native plug-in preview 0.0.23](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-native-v0.0.23) |
+| No Man's Sky | [Open Skies](games/no-mans-sky/) | [Open Skies 1.0.6 for NMS 7.15.1](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/open-skies-v1.0.6) |
 | Warhammer 40,000: Darktide | [Lua ESP, Gambits, and Boneforge Observer](games/darktide/) | [Install from source](games/darktide/#installation) |
 | Warhammer: Vermintide 2 | [Game script reference](games/vermintide-2/) | [Initialize the submodule](games/vermintide-2/#get-the-reference) |
 
