@@ -165,11 +165,11 @@ namespace ValheimAdminMenu
         {
             if (selectionPreview) return "Click ground to confirm    R rotate    PgUp / PgDn height    Esc cancel";
             if (partsOpen && Release250.CursorPart == null) return "/ search parts    Choose a piece to place";
-            if (partsOpen) return "/ search    R rotate    PgUp / PgDn height    Shift fine    Click to place";
+            if (partsOpen) return "R rotate    Shift+R match heading    PgUp / PgDn height    Click to place";
             if (BlueprintTool) return Release250.CursorPasteActive
                 ? "R rotate    PgUp / PgDn height    Click to place    Esc cancel"
                 : "Choose a saved blueprint    B previews the structure clipboard";
-            if (editTool == EditTool.Select) return "Click or drag to select    Shift add    M move    R rotate    Ctrl+D duplicate    Del delete";
+            if (editTool == EditTool.Select) return "Click or drag to select    Alt-click behind    Shift add    M move    R rotate    Del delete";
             if (editTool == EditTool.Pipette) return "Click a built piece to pick its prefab and rotation    Esc cancel";
             if (regionTool != RegionTool.None) return RegionTitle() + "    •    T test here";
             return "Ctrl+wheel radius    Shift+wheel strength    Ctrl invert    Shift smooth    Q / E orbit    H hide    F1 help";

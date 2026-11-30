@@ -60,10 +60,10 @@ Press **F6** to enter or leave the editor. Rebind it under **Hotkeys → Toggle 
 **Building.** Open **Build pieces** or press **P** for the parts panel. Pick a category or press **/** to search by name or prefab ID. **Enter** selects a single match. Hover over a tile to see its name and ID. Click the world repeatedly to build with the selected piece.
 
 - Choose **Free**, **0.5**, **1**, or **2 m** grid spacing. Enable **Snap to pieces** to use nearby native anchors. **Snapped** confirms alignment.
-- **R** rotates 15°. **PgUp/PgDn** adjust height by 1 m. Hold **Shift** for 0.1 m steps. **Pipette** samples a built piece and its rotation.
+- **R** rotates 15°. While previewing a piece, aim at an existing piece and press **Shift+R** to match its horizontal heading. **PgUp/PgDn** adjust height by 1 m. Hold **Shift** for 0.1 m steps. **Pipette** samples a built piece and its rotation.
 - **Blueprints** previews a saved build. **B** previews the structure clipboard. Left-click places the preview. Right-click or **Esc** cancels it.
 
-**Selection and layers.** Click, Shift-click to add, or drag a box. **M** moves, **R** rotates, **PgUp/PgDn** change height, and **Ctrl+D** duplicates. Confirm with a world click or the inspector button. **Esc** cancels. **Ctrl+G** groups the selection for the session and **Ctrl+Shift+G** ungroups it. Moves preserve object identity and stored state. Duplicate and Delete support plain floors, walls, beams, roofs, and poles. Group edits check wards, ownership, loaded destinations, and current positions. **Layers** hides or locks build pieces, trees, and mineable rocks locally. Exiting restores visibility.
+**Selection and layers.** Click, Shift-click to add, or drag a box. **Alt-click** selects the next visible, unlocked object behind the front one. If there is only one eligible object, it selects that one. **M** moves, **R** rotates, **PgUp/PgDn** change height, and **Ctrl+D** duplicates. Confirm with a world click or the inspector button. **Esc** cancels. **Ctrl+G** groups the selection for the session and **Ctrl+Shift+G** ungroups it. Moves preserve object identity and stored state. Duplicate and Delete support plain floors, walls, beams, roofs, and poles. Group edits check wards, ownership, loaded destinations, and current positions. **Layers** hides or locks build pieces, trees, and mineable rocks locally. Exiting restores visibility.
 
 **Terrain brushes.** Use **1–7** for Raise, Lower, Smooth, Flatten, Paint, Terrace, and Peak, respectively. **Ctrl+wheel** changes radius and **Shift+wheel** changes strength where available. Start a stroke with **Ctrl** to invert Raise/Lower or **Shift** to smooth. **Alt-click** samples a Flatten height. Terrace rounds heights toward the chosen step. Peak raises the center most. Paint has separate material and strength controls.
 
@@ -176,5 +176,6 @@ Validation/           offline checks
 
 Sinnisterly developed the [original Valheaven mod menu](https://github.com/Sinnisterly/valheaven-mod-menu).
 [InfusedChooch](https://github.com/InfusedChooch) leads development and maintains Boneforge Edition.
+World Edit by RustyProductions inspired the heading-match and pick-behind shortcuts. [World Edit on Nexus Mods](https://www.nexusmods.com/valheim/mods/4859?tab=description)
 
 Valheim is © Iron Gate AB / Coffee Stain.

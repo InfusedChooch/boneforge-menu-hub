@@ -315,7 +315,14 @@ namespace ValheimAdminMenu
                     CancelBlueprint();
                     return;
                 }
-                if (Input.GetKeyDown(KeyCode.R)) RotatePreview();
+                if (Input.GetKeyDown(KeyCode.R))
+                {
+                    if (ShiftHeld && Release250.CursorPart != null)
+                    {
+                        if (target.HasValue) TryEdit(() => MatchPieceHeading(pointer));
+                    }
+                    else RotatePreview();
+                }
                 if (Release250.CursorArea == null)
                 {
                     if (Input.GetKeyDown(KeyCode.PageUp)) AdjustPlacementHeight(1);

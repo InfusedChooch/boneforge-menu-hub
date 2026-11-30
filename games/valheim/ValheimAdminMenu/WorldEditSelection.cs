@@ -79,20 +79,33 @@ namespace ValheimAdminMenu
             originals = null; shift = Vector3.zero; turn = lift = 0;
         }
 
-        private ZNetView PickObject(Vector2 pointer)
+        private ZNetView PickObject(Vector2 pointer, bool behind = false)
         {
             var hits = Physics.RaycastAll(camera.ScreenPointToRay(pointer), 250f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            ZNetView front = null;
             foreach (var hit in hits.OrderBy(h => h.distance))
             {
                 if (hit.collider.GetComponentInParent<Heightmap>()) break;
-                var v = hit.collider.GetComponentInParent<ZNetView>();
-                if (v && v.IsValid() && Eligible(v) && !BlockedLayer(v)) return v;
+                var view = hit.collider.GetComponentInParent<ZNetView>();
+                if (!Eligible(view) || BlockedLayer(view)) continue;
+                if (!behind || (front && view != front)) return view;
+                front = view;
             }
-            return null;
+            return front;
         }
         private static bool Eligible(ZNetView view) => view && view.IsValid() &&
             (view.GetComponent<Piece>() || view.GetComponent<TreeBase>() || view.GetComponent<TreeLog>() ||
              view.GetComponent<MineRock>() || view.GetComponent<MineRock5>());
+
+        private void MatchPieceHeading(Vector2 pointer)
+        {
+            var view = PickObject(pointer);
+            if (!view || !view.TryGetComponent(out Piece piece))
+                throw new InvalidOperationException("Aim at a build piece to match its heading.");
+
+            Release250.PasteYaw = Mathf.DeltaAngle(0f, piece.transform.eulerAngles.y);
+            ShowNotice($"Matched heading {Release250.PasteYaw:0.#}°.");
+        }
 
         private void PickSample(ZNetView view)
         {
@@ -136,7 +149,11 @@ namespace ValheimAdminMenu
                 var start = boxStart.Value; boxStart = null;
                 if (IsOverDock(pointer)) return true;
                 if (!ShiftHeld) selected.Clear();
-                if (Vector2.Distance(start, pointer) < 5f) AddSelection(PickObject(pointer));
+                if (Vector2.Distance(start, pointer) < 5f)
+                {
+                    bool behind = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                    AddSelection(PickObject(pointer, behind));
+                }
                 else
                 {
                     var rect = BoxRect(start, pointer);
