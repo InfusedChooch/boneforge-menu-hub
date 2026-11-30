@@ -20,9 +20,7 @@ namespace ValheimAdminMenu
         private readonly Plugin app;
         private Player player;
         private Camera camera;
-        private Vector3 focus, normalPosition;
-        private Quaternion normalRotation;
-        private bool hasNormalPose;
+        private Vector3 focus;
         private Vector3? target;
         private float altitude;
         private int tool;
@@ -32,6 +30,9 @@ namespace ValheimAdminMenu
         private string strokeOperation;
         private Vector3 strokePoint;
         private float nextStamp;
+        private const float DragStampInterval = .07f;
+        private const float HoldStampInterval = .10f;
+        private const float HoldStampStrength = .24f;
         private float flattenHeight;
         private (Vector3 Focus, float Altitude)? resumeView;
 
@@ -41,7 +42,7 @@ namespace ValheimAdminMenu
             && !Player.m_localPlayer.IsDead() && !Player.m_localPlayer.IsTeleporting();
         private static bool ControlHeld => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
         private static bool ShiftHeld => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        internal bool BlocksInput => Active || Time.frameCount <= blockInputThroughFrame;
+        internal bool BlocksInput => OwnsCamera || Time.frameCount <= blockInputThroughFrame;
 
         internal void Start()
         {
@@ -66,6 +67,7 @@ namespace ValheimAdminMenu
                 altitude = resumeView.Value.Altitude;
                 resumeView = null;
             }
+            BeginEditorFlight();
             target = null;
             notice = null;
             if (Release250.PastePreviewActive) Release250.CancelPastePreview(silent: true);
@@ -132,7 +134,7 @@ namespace ValheimAdminMenu
                 throw new InvalidOperationException("Aim at loaded ground before testing here.");
             app.Features.Teleport(new Vector3(point.x, ground + .2f, point.z));
             resumeView = (focus, altitude);
-            Stop();
+            StopImmediately();
             var key = HotkeyRegistry.WorldEditor?.Key ?? KeyCode.None;
             app.Report(key == KeyCode.None ? "Testing in the Viking view. Return through the World Edit tab."
                 : $"Testing in the Viking view. Press {key} to return to World Edit.");
@@ -140,7 +142,7 @@ namespace ValheimAdminMenu
 
         internal void ClearScene()
         {
-            Stop();
+            StopImmediately();
             resumeView = null;
             ClearRegions();
             partCatalog = partResults = null;
@@ -151,9 +153,16 @@ namespace ValheimAdminMenu
             sampledHeight = null;
         }
 
-        internal void Stop()
+        internal void Stop() => EndEditor(flyOut: true);
+        internal void StopImmediately() => EndEditor(flyOut: false);
+
+        private void EndEditor(bool flyOut)
         {
-            if (!Active) return;
+            if (!Active)
+            {
+                if (!flyOut && returningToPlayer) ReleaseCamera();
+                return;
+            }
             FinishStroke();
             dragStart = null;
             panPointer = null;
@@ -167,32 +176,34 @@ namespace ValheimAdminMenu
             if (Release250.CursorPasteActive) Release250.CancelPastePreview(silent: true);
             target = null;
             blockInputThroughFrame = Time.frameCount;
-            RestoreCamera();
-            camera = null;
-            player = null;
-            if (GameCamera.instance) GameCamera.instance.UpdateMouseCapture();
-        }
-
-        internal void RestoreCamera()
-        {
-            if (!hasNormalPose) return;
-            hasNormalPose = false;
-            if (camera) camera.transform.SetPositionAndRotation(normalPosition, normalRotation);
+            if (flyOut && camera && hasNormalPose)
+            {
+                flightFrom = shownPose;
+                flightElapsed = 0f;
+                returningToPlayer = true;
+            }
+            else ReleaseCamera();
         }
 
         internal void UpdateCamera(GameCamera view)
         {
-            if (!Active) return;
+            if (!OwnsCamera) return;
             if (!player || player != Player.m_localPlayer || player.IsDead() || player.IsTeleporting()
                 || !camera || camera.gameObject != view.gameObject || GameCamera.InFreeFly() || app.Phase.FreecamBuild)
             {
-                Stop();
+                StopImmediately();
                 return;
             }
 
-            normalPosition = camera.transform.position;
-            normalRotation = camera.transform.rotation;
-            hasNormalPose = true;
+            normalPose = new CameraPose(camera);
+            if (flightElapsed < SculptCameraMotion.FlightSeconds)
+            {
+                flightElapsed = Mathf.Min(flightElapsed + Time.unscaledDeltaTime, SculptCameraMotion.FlightSeconds);
+                if (returningToPlayer && flightElapsed >= SculptCameraMotion.FlightSeconds) ReleaseCamera();
+                else ShowCameraPose(flightFrom.BlendTo(returningToPlayer ? normalPose : EditorPose(),
+                    SculptCameraMotion.FlightBlend(flightElapsed)));
+                return;
+            }
             bool inputAvailable = Application.isFocused && !app.Open && !app.MenuJustClosed && !NativeUiIsOpen();
             Vector2 pointer = Input.mousePosition;
             if (!inputAvailable || !Input.GetMouseButton(0)) resizing = 0;
@@ -209,10 +220,15 @@ namespace ValheimAdminMenu
             bool dockGesture = ReadDockPointer(overDock, inputAvailable);
             bool panGesture = inputAvailable && ReadPanGesture(pointer, Input.GetMouseButtonDown(2),
                 Input.GetMouseButton(2), overDock || dockGesture);
-            if (inputAvailable) ReadNavigation(!overDock && !dockGesture && !panGesture);
-            else panPointer = null;
+            if (inputAvailable) ReadNavigation(!overDock && !dockGesture && !panGesture, panGesture || dockGesture);
+            else
+            {
+                panPointer = null;
+                panVelocity = Vector3.zero;
+            }
 
-            camera.transform.SetPositionAndRotation(focus + Vector3.up * altitude, Heading * Quaternion.Euler(90f, 0f, 0f));
+            altitude = SculptCameraMotion.ZoomStep(altitude, zoomTarget, Time.unscaledDeltaTime);
+            ShowCameraPose(EditorPose());
             target = null;
             if (!inputAvailable || dockGesture || panGesture)
             {
@@ -232,19 +248,18 @@ namespace ValheimAdminMenu
                 || Hud.IsPieceSelectionVisible() || (TextViewer.instance && TextViewer.instance.IsVisible());
         }
 
-        private void ReadNavigation(bool zoomInViewport)
+        private void ReadNavigation(bool zoomInViewport, bool pointerCaptured)
         {
             var direction = new Vector2(Axis(KeyCode.D, KeyCode.A), Axis(KeyCode.W, KeyCode.S));
-            if (ControlHeld) direction = Vector2.zero;
-            var movement = new Vector3(direction.x, 0f, direction.y).normalized * altitude * Time.unscaledDeltaTime;
             viewYaw = Mathf.Repeat(viewYaw + Axis(KeyCode.E, KeyCode.Q) * 90f * Time.unscaledDeltaTime, 360f);
-            MoveFocus(Heading * movement);
+            if (ControlHeld || pointerCaptured) panVelocity = Vector3.zero;
+            else UpdatePan(direction, Time.unscaledDeltaTime);
             float wheel = Input.mouseScrollDelta.y;
             if (zoomInViewport && wheel != 0f)
             {
                 if (BrushActive && ControlHeld) app.World.BrushRadius = Mathf.Clamp(app.World.BrushRadius + wheel, 1f, 50f);
                 else if (BrushActive && ShiftHeld) AdjustStrength(wheel);
-                else altitude = Mathf.Clamp(altitude * Mathf.Pow(.85f, wheel), 12f, 100f);
+                else ChangeZoom(wheel);
             }
 
             if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
@@ -358,7 +373,7 @@ namespace ValheimAdminMenu
                 strokeOperation = BrushOperation(tool, ControlHeld, ShiftHeld);
                 flattenHeight = sampledHeight ?? target.Value.y;
                 Stamp(target.Value);
-                nextStamp = Time.unscaledTime + .07f;
+                nextStamp = Time.unscaledTime + DragStampInterval;
                 return;
             }
             if (strokeOperation == null) return;
@@ -368,7 +383,7 @@ namespace ValheimAdminMenu
             float spacing = Mathf.Clamp(app.World.BrushRadius * .35f, .5f, 4f);
             if (delta.magnitude >= spacing)
             {
-                nextStamp = Time.unscaledTime + .07f;
+                nextStamp = Time.unscaledTime + DragStampInterval;
                 int count = Mathf.FloorToInt(delta.magnitude / spacing);
                 int budget = strokeOperation == "level" ? 1 : 3;
                 Vector2 step = delta.normalized * spacing;
@@ -380,6 +395,12 @@ namespace ValheimAdminMenu
                     Stamp(point);
                 }
                 if (!held && strokeOperation != null && count > budget) Stamp(hit);
+            }
+            else if (held)
+            {
+                // Repeat at the cursor with a lighter stamp while the pointer stays within one brush step.
+                nextStamp = Time.unscaledTime + HoldStampInterval;
+                Stamp(hit, HoldStampStrength);
             }
             if (!held) FinishStroke();
         }
@@ -397,11 +418,11 @@ namespace ValheimAdminMenu
             else if (tool < 2 || tool >= 5) app.World.BrushAmount = Mathf.Clamp(app.World.BrushAmount + ticks * .25f, .05f, 8f);
         }
 
-        private void Stamp(Vector3 point)
+        private void Stamp(Vector3 point, float strength = 1f)
         {
             strokePoint = point;
             if (strokeOperation == "level") point.y = flattenHeight;
-            try { app.World.SculptTerrain(strokeOperation, point); }
+            try { app.World.SculptTerrainStamp(strokeOperation, point, strength); }
             catch (InvalidOperationException error)
             {
                 FinishStroke();
@@ -447,7 +468,7 @@ namespace ValheimAdminMenu
         private bool HasNotice => notice != null && Time.unscaledTime < noticeUntil;
         internal void Draw()
         {
-            if (!Active || !camera || app.Open || NativeUiIsOpen()) return;
+            if (!Active || flightElapsed < SculptCameraMotion.FlightSeconds || !camera || app.Open || NativeUiIsOpen()) return;
             if (Event.current.type == EventType.Repaint) DrawWorldOverlay();
             if (!hiddenUi) DrawDock();
         }
@@ -485,11 +506,11 @@ namespace ValheimAdminMenu
         private static void Postfix(GameCamera __instance)
         {
             var app = Plugin.Instance;
-            if (app?.Sculpt?.Active != true) return;
+            if (app?.Sculpt?.OwnsCamera != true) return;
             try { app.Sculpt.UpdateCamera(__instance); }
             catch (Exception error)
             {
-                app.Sculpt.Stop();
+                app.Sculpt.StopImmediately();
                 AppLog.Error("World Edit", "Sculpt mode stopped. " + error);
                 app.Report(error.GetBaseException().Message);
             }

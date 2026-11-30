@@ -48,7 +48,7 @@ namespace ValheimAdminMenu
             Vector2 pixels = pointer - panPointer.Value;
             panPointer = held ? (Vector2?)pointer : null;
             float span = camera.orthographic ? camera.orthographicSize * 2f
-                : 2f * altitude * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f);
+                : 2f * altitude * cameraHeightScale * Mathf.Tan(editorFov * Mathf.Deg2Rad / 2f);
             MoveFocus(Heading * SculptViewport.PanMovement(pixels, span, camera.pixelHeight));
             return true;
         }
@@ -84,7 +84,9 @@ namespace ValheimAdminMenu
 
         private void CenterCamera()
         {
-            if (player) focus = player.transform.position;
+            if (!player) return;
+            focus = player.transform.position;
+            panVelocity = Vector3.zero;
         }
 
         private void OpenClipboardPreview()

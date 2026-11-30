@@ -46,7 +46,7 @@ In a loaded world, open **F8 → World Edit** to shape or paint terrain, copy an
 
 ### Top-down World Edit
 
-Press **F6** to enter or leave the editor. Rebind it under **Hotkeys → Toggle top-down World Edit**.
+Press **F6** to fly between the Viking view and the editor. Rebind it under **Hotkeys → Toggle top-down World Edit**. Keyboard panning eases to a stop, and wheel zoom settles gradually at the new height.
 
 | Control | Action |
 | --- | --- |
@@ -65,7 +65,7 @@ Press **F6** to enter or leave the editor. Rebind it under **Hotkeys → Toggle 
 
 **Selection and layers.** Click, Shift-click to add, or drag a box. **Alt-click** selects the next visible, unlocked object behind the front one. If there is only one eligible object, it selects that one. **M** moves, **R** rotates, **PgUp/PgDn** change height, and **Ctrl+D** duplicates. Confirm with a world click or the inspector button. **Esc** cancels. **Ctrl+G** groups the selection for the session and **Ctrl+Shift+G** ungroups it. Moves preserve object identity and stored state. Duplicate and Delete support plain floors, walls, beams, roofs, and poles. Group edits check wards, ownership, loaded destinations, and current positions. **Layers** hides or locks build pieces, trees, and mineable rocks locally. Exiting restores visibility.
 
-**Terrain brushes.** Use **1–7** for Raise, Lower, Smooth, Flatten, Paint, Terrace, and Peak, respectively. **Ctrl+wheel** changes radius and **Shift+wheel** changes strength where available. Start a stroke with **Ctrl** to invert Raise/Lower or **Shift** to smooth. **Alt-click** samples a Flatten height. Terrace rounds heights toward the chosen step. Peak raises the center most. Paint has separate material and strength controls.
+**Terrain brushes.** Hold the brush in place to keep sculpting. One undo reverts the entire press or drag. Use **1–7** for Raise, Lower, Smooth, Flatten, Paint, Terrace, and Peak, respectively. **Ctrl+wheel** changes radius and **Shift+wheel** changes strength where available. Start a stroke with **Ctrl** to invert Raise/Lower or **Shift** to smooth. **Alt-click** samples a Flatten height. Terrace rounds heights toward the chosen step. Peak raises the center most. Paint has separate material and strength controls.
 
 **Area copy.** Choose **Area copy**, drag a rectangle, then use **Ctrl+C** to copy and **Ctrl+V** to preview. Left-click stamps the terrain, ground paint, and supported loaded objects. The preview stays armed for repeated placements. The structure clipboard stays available on **B**. **G** switches from a terrain brush to area selection.
 

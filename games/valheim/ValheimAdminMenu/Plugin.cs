@@ -121,7 +121,7 @@ namespace ValheimAdminMenu
                     && editorKey != Hotkey && Input.GetKeyDown(editorKey) && Sculpt.CanToggleWithShortcut;
                 if (editorShortcut) Enqueue(Sculpt.ToggleEditor, "World Edit | " + editorKey);
                 else if (!capturingKey && !editingText && Input.GetKeyDown(Hotkey)) SetOpen(!Open);
-                if (!editorShortcut && !capturingKey && !Menu.EditingText && !Sculpt.Active) HotkeyRegistry.Poll(this);
+                if (!editorShortcut && !capturingKey && !Menu.EditingText && !Sculpt.OwnsCamera) HotkeyRegistry.Poll(this);
                 if (!capturingKey && !editingText && Input.GetKeyDown(KeyCode.Escape))
                 {
                     if (Open)
@@ -134,7 +134,7 @@ namespace ValheimAdminMenu
                 if (player != lastPlayer)
                 {
                     AppLog.Info("Session", player ? "Local player spawned at " + player.transform.position.ToString("F0") + (ZNet.instance ? (ZNet.instance.IsServer() ? " (host/local world)" : " (client)") : "") + "; features reset" : "Local player gone; features reset");
-                    Sculpt.Stop();
+                    Sculpt.StopImmediately();
                     SetOpen(false);
                     Settings.CaptureCharacterState = false;
                     Features.Restore();
@@ -193,7 +193,7 @@ namespace ValheimAdminMenu
             catch (Exception ex) { AppLog.Warning("Placement HUD draw failed: " + ex.Message); }
             try { Sculpt.Draw(); }
             catch (ExitGUIException) { throw; }
-            catch (Exception ex) { Sculpt.Stop(); AppLog.Error("World Edit", "Sculpt overlay failed. " + ex); }
+            catch (Exception ex) { Sculpt.StopImmediately(); AppLog.Error("World Edit", "Sculpt overlay failed. " + ex); }
         }
         // DX11 exclusive fullscreen can blip focus when unlocking the cursor; closing here made F8 look dead.
         // Keep the menu open across focus changes and re-assert the cursor when focus returns.
@@ -380,7 +380,7 @@ namespace ValheimAdminMenu
             RequirePlayer();
             if (!ZNetScene.instance) throw new InvalidOperationException("Wait for the world to finish loading.");
         }
-        private void OnDisable() { Sculpt?.Stop(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear(); SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Commands.Clear(); }
+        private void OnDisable() { Sculpt?.StopImmediately(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear(); SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Commands.Clear(); }
         private void OnDestroy()
         {
             SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Network?.Dispose(); Overlay?.Clear(); Menu?.Dispose();
@@ -529,7 +529,7 @@ namespace ValheimAdminMenu
     [HarmonyPatch(typeof(GameCamera), nameof(GameCamera.UpdateMouseCapture))]
     internal static class CursorPatch
     {
-        private static bool Prefix() { if (!Plugin.Capturing && Plugin.Instance?.Sculpt?.Active != true) return true; Plugin.ReleaseCursor(); return false; }
+        private static bool Prefix() { if (!Plugin.Capturing && Plugin.Instance?.Sculpt?.OwnsCamera != true) return true; Plugin.ReleaseCursor(); return false; }
     }
     [HarmonyPatch]
     internal static class InputButtonsPatch

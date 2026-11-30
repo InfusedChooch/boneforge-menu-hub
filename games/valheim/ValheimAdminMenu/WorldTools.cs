@@ -116,7 +116,9 @@ namespace ValheimAdminMenu
             EditTerrain(BrushLabel(operation), () => ApplyTerrain(operation, center, where));
         }
 
-        internal void SculptTerrain(string operation, Vector3 center)
+        internal void SculptTerrain(string operation, Vector3 center) => SculptTerrainStamp(operation, center, 1f);
+
+        internal void SculptTerrainStamp(string operation, Vector3 center, float strength)
         {
             app.RequireWorld();
             float reach = BrushRadius + (operation == "raise" || operation == "lower" || operation == "level" ? BrushFeather : 0f);
@@ -132,17 +134,19 @@ namespace ValheimAdminMenu
                     float distance = Square ? Mathf.Max(x, z) : Mathf.Sqrt(x * x + z * z);
                     if (distance > radius) return null;
                     float weight = 1f - distance / radius;
-                    return operation == "peak" ? amount * weight : (Mathf.Round(h / amount) * amount - h) * Mathf.Clamp01(weight * 4f);
+                    float delta = operation == "peak" ? amount * weight
+                        : (Mathf.Round(h / amount) * amount - h) * Mathf.Clamp01(weight * 4f);
+                    return delta * strength;
                 }));
                 return;
             }
-            EditTerrain(BrushLabel(operation), () => ApplyTerrain(operation, center, "at cursor"));
+            EditTerrain(BrushLabel(operation), () => ApplyTerrain(operation, center, "at cursor", strength));
         }
 
-        private void ApplyTerrain(string operation, Vector3 center, string where)
+        private void ApplyTerrain(string operation, Vector3 center, string where, float strength = 1f)
         {
             float radius = Mathf.Clamp(BrushRadius, 1, 50);
-            float amount = Mathf.Clamp(BrushAmount, 0.05f, 8);
+            float amount = Mathf.Clamp(BrushAmount, 0.05f, 8) * strength;
             float feather = Mathf.Clamp(BrushFeather, 0f, 12f);
             if (Precision) amount *= 0.25f;
             bool shape = operation == "raise" || operation == "lower" || operation == "level" || operation == "levellook" || operation == "levelplayer" || operation == "fillholes";
@@ -172,7 +176,7 @@ namespace ValheimAdminMenu
             foreach (var (map, compiler) in owned)
             {
                 if (operation == "reset") ResetCompiler(compiler, map, center, radius, heights: true, paint: true);
-                else if (operation == "paint") ApplyPaint(compiler, center, radius);
+                else if (operation == "paint") ApplyPaint(compiler, center, radius, strength);
                 else if (operation == "fillholes" && feather <= 0.01f)
                 {
                     // Soft raise toward brush center height. Fills dips without a hard plateau.
@@ -237,10 +241,10 @@ namespace ValheimAdminMenu
                 m_smoothPower = Precision ? 4f : 3f
             };
         }
-        private void ApplyPaint(TerrainComp compiler, Vector3 center, float radius)
+        private void ApplyPaint(TerrainComp compiler, Vector3 center, float radius, float strengthScale)
         {
             var paintType = PaintTypeFromMode(PaintMode);
-            float strength = Mathf.Clamp(PaintStrength, 0.1f, 1f);
+            float strength = Mathf.Clamp(PaintStrength, 0.1f, 1f) * strengthScale;
             var settings = new TerrainOp.Settings
             {
                 m_paintCleared = true,

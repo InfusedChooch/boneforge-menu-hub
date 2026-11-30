@@ -69,6 +69,29 @@ internal static class Program
             "Overhead drag moves the camera opposite the pointer and stays on the ground plane");
         Check(SculptViewport.PanMovement(new Vector2(80, -40), 80f, 800).Equals(new Vector3(-8f, 0f, 4f)),
             "Overhead drag speed follows the visible world span");
+        var panVelocity = Vector3.zero;
+        var desiredPan = new Vector3(40f, 0f, 0f);
+        var firstPanStep = SculptCameraMotion.PanStep(ref panVelocity, desiredPan, .05f);
+        Check(firstPanStep.x > 0f && firstPanStep.x < 2f && panVelocity.x < 40f,
+            "Keyboard pan starts with acceleration");
+        var coast = SculptCameraMotion.PanStep(ref panVelocity, Vector3.zero, .2f);
+        Check(coast.x > 0f && panVelocity.x < 2f, "Released pan coasts and loses most of its speed in 200 ms");
+        Vector3 slowFrameVelocity = Vector3.zero, fastFrameVelocity = Vector3.zero;
+        Vector3 slowFrameTravel = SculptCameraMotion.PanStep(ref slowFrameVelocity, desiredPan, .2f);
+        Vector3 fastFrameTravel = Vector3.zero;
+        for (int i = 0; i < 10; i++)
+            fastFrameTravel += SculptCameraMotion.PanStep(ref fastFrameVelocity, desiredPan, .02f);
+        Check(Mathf.Abs(slowFrameTravel.x - fastFrameTravel.x) < .0001f &&
+            Mathf.Abs(slowFrameVelocity.x - fastFrameVelocity.x) < .0001f, "Pan damping is frame-rate independent");
+        float zoom = SculptCameraMotion.ZoomStep(40f, 34f, .13f);
+        Check(zoom > 34f && zoom < 34.7f && SculptCameraMotion.ZoomStep(zoom, 34f, 1f) == 34f,
+            "Wheel zoom approaches the new altitude without overshooting");
+        Check(SculptCameraMotion.FlightBlend(0f) == 0f &&
+            Mathf.Abs(SculptCameraMotion.FlightBlend(.6f) - .5f) < .0001f &&
+            SculptCameraMotion.FlightBlend(1.2f) == 1f, "Camera flight eases in and out across 1.2 seconds");
+        float heightScale = SculptCameraMotion.HeightScale(65f, 45f);
+        Check(Mathf.Abs(heightScale * Mathf.Tan(45f * Mathf.Deg2Rad / 2f) - Mathf.Tan(65f * Mathf.Deg2Rad / 2f)) < .0001f,
+            "Editor lens changes preserve the ground footprint");
         var leftRail = SculptViewport.Side(false, 960, 560, 152, false);
         var inspector = SculptViewport.Side(true, 960, 560, 248, false);
         Check(leftRail.xMax < inspector.xMin && inspector.yMin == leftRail.yMin, "Both panels leave a working viewport");
