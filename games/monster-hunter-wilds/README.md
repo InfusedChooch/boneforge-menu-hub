@@ -4,13 +4,15 @@ This source snapshot comes from GHL QOL 0.0.23. The C++ menu and host adapters a
 
 ## Install the public menu
 
-With REFramework installed, extract the `reframework` folder from the [public menu ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/wilds-public-v0.1.0/boneforge-wilds-public-v0.1.0.zip) beside `MonsterHunterWilds.exe`. Open **Script Generated UI** in REFramework and choose Meals, Buffs, Extras, Positions, or Map. The archive includes the Lua entry point and every module those pages need. See the [installation and removal guide](public/INSTALL.txt) for upgrades from another GHL QOL edition.
+With REFramework installed, extract the `reframework` folder from the [public menu ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/wilds-public-v0.1.0/boneforge-wilds-public-v0.1.0.zip) beside `MonsterHunterWilds.exe`. Open **Script Generated UI** in REFramework and choose Meals, Buffs, Extras, Positions, or Map. The archive includes the Lua entry point, its modules, and a `README.txt` with installation and removal instructions.
 
-To reproduce the release ZIP, run this command from the Wilds project directory.
+The current source also includes Inventory and Hunter Journal, region favorites on Map, and buff timers. To package these pages, run the command below from `games/monster-hunter-wilds` and follow the [source build install guide](public/INSTALL.txt).
 
 ```powershell
-python tools/package_public.py build/boneforge-wilds-public-v0.1.0.zip
+python tools/package_public.py build/boneforge-wilds-public.zip
 ```
+
+To reproduce the published five-page ZIP byte for byte, run the same packager from commit `13869bb`. It contains the revised install guide included in the download. [Release packaging source](https://github.com/InfusedChooch/boneforge-menu-hub/tree/13869bbcd44b92a8ec9309f4fb0a5642cab4e25f/games/monster-hunter-wilds)
 
 ## Install the native plug-in
 

@@ -35,8 +35,8 @@ When updating the pin, record the Darktide patch that the new commit represents 
 
 1. Close Darktide. Use a working Darktide Mod Loader and Darktide Mod Framework installation.
 2. Copy the mod folders you want into the game's `mods` directory. Each folder's `.mod` file must sit directly inside it. If Vortex manages your installation, deploy updated copies through Vortex so a later deployment keeps your changes.
-3. Enable `darktide-lua-esp` and `darktide-lua-gambits` in the load order. For a manual installation, add each folder name on its own line in `mods/mod_load_order.txt`. Preserve the existing entries. ESP registers internally as `espenis`; its load-order entry is `darktide-lua-esp`.
-4. Launch Darktide and open DMF's Mod Options. Look for both in-game names listed above.
+3. Enable each installed folder in the load order. For a manual installation, add `darktide-lua-esp`, `darktide-lua-gambits`, or `boneforge-observer` on its own line in `mods/mod_load_order.txt`. Preserve the existing entries. ESP registers internally as `espenis` and uses `darktide-lua-esp` in the load order.
+4. Launch Darktide and open DMF's Mod Options. Look for the in-game name of each mod you installed.
 
 ### After a game update
 

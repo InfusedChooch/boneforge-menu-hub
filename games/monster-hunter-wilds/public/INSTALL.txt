@@ -1,10 +1,11 @@
-Boneforge Wilds 0.1.0 for Monster Hunter Wilds on Windows
+Boneforge Wilds public Lua menu for Monster Hunter Wilds on Windows
 
 Downloads for a clean install on Windows (non-VR)
 1. Official REFramework for Monster Hunter Wilds: open the release page
    below and select MHWILDS.zip under Assets.
    https://github.com/praydog/REFramework/releases/latest
-2. Boneforge Wilds menu: boneforge-wilds-public-v0.1.0.zip (this archive).
+2. Use the menu ZIP built from the hub source for the seven pages listed below.
+   The published 0.1.0 ZIP includes Meals, Buffs, Extras, Positions, and Map.
    https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-public-v0.1.0
 
 If upgrading from another GHL QOL edition, close the game and follow that

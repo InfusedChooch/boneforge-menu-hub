@@ -28,7 +28,7 @@ See [CHANGELOG.md](CHANGELOG.md) for every version.
 
 ## Install
 
-1. Build `version.dll` from [the 1.0.6 source](https://github.com/InfusedChooch/boneforge-menu-hub/tree/open-skies-v1.0.6/games/no-mans-sky) using the steps below, or use a matching build from [Releases](https://github.com/InfusedChooch/boneforge-menu-hub/releases).
+1. For NMS 7.15.1, build `version.dll` using the [1.0.6 build steps](#build). The latest published Windows ZIP is [1.0.5](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/open-skies-v1.0.5) and predates these compatibility fixes.
 2. Copy it into the game's `Binaries` folder, next to `NMS.exe`, or:
 
 ```powershell
@@ -43,21 +43,20 @@ To uninstall, delete `version.dll` or run `Uninstall-OpenSkies.ps1 -Game "..."`.
 
 ## Build
 
-From the hub root, run `git submodule update --init --recursive`, then run the build commands from `games/no-mans-sky`.
-
-
-You'll need Windows x64, Visual Studio 2022 with the C++ desktop workload, and CMake 3.24+ (the one bundled with Visual Studio works).
+Use Windows x64, Visual Studio 2022 with the C++ desktop workload, and CMake 3.24+. For a fresh checkout of the tested version, run the first two commands below. If you already have the hub checked out at that version, start at its root with the submodule command.
 
 ```powershell
-git clone --recursive https://github.com/Sinnisterly/open-skies.git
-cd open-skies
+git clone --branch open-skies-v1.0.6 https://github.com/InfusedChooch/boneforge-menu-hub.git
+Set-Location boneforge-menu-hub
+git submodule update --init --recursive -- games/no-mans-sky/external
+Set-Location games/no-mans-sky
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ```
 
 Outputs `build\Release\version.dll` and `version.pdb`. The first configure downloads Zydis for SafetyHook.
 
-Dependencies are git submodules in `external/`: Dear ImGui 1.92.9b, SafetyHook 0.6.10, nlohmann/json 3.12.0, Vulkan-Headers 1.4.350 and zstd 1.5.7. If you cloned without `--recursive`, run `git submodule update --init`.
+The hub pins Dear ImGui, SafetyHook, nlohmann/json, Vulkan-Headers, stb, and zstd under `external/`.
 
 ```
 src/core/      settings, hotkeys, locale, feature catalog

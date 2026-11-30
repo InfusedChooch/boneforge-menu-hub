@@ -1,6 +1,6 @@
 # Valheaven | Boneforge Edition
 
-A Windows mod menu for Valheim with building, crafting, and world tools. It loads from `version.dll` alongside `valheim.exe` and runs without BepInEx.
+A Windows client mod for Valheim with building, crafting, and world tools. Install it beside `valheim.exe` on the PC you play on. It works with a vanilla dedicated server and runs without BepInEx.
 
 - **Current release** 4.0.2
 - **Verified on** Valheim 1.0.31 for Windows (Steam build 26948984, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
@@ -15,6 +15,8 @@ This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing 
 ## Changelog
 
 - **November 30, 2026 compatibility check.** On 1.0.31, Valheaven 4.0.2 passed 404 offline checks against the installed game assemblies. The released DLL reached the DX11 title screen and patched 168 game methods. A November 28 gameplay log on the same build recorded the menu opening and the nearby taming action succeeding. [Valheim hotfix notes](https://store.steampowered.com/news/app/892970/view/694278903563289240)
+
+- **November 30, 2026 World Edit retest.** In a disposable local world on 1.0.31 using Vulkan and the released 4.0.2 DLL, 46 editor checks and 15 regression checks passed. Coverage included the parts picker, snapping, blueprint placement, area paste, ward checks, and terrain undo/redo after a tile reloaded. Undo preserved an independent terrain edit, and placement redo restored only the piece removed by undo.
 
 - **4.0.2 (November 25, 2026)** World Edit now preserves independent terrain changes between brush stamps, replays terrain history after a tile reloads, and restores only the pieces removed by placement undo. Menu startup waits for the game’s item database before installing feature hooks.
 
@@ -65,24 +67,24 @@ Press **F6** to enter or leave the editor. Rebind it under **Hotkeys → Toggle 
 
 **Hills.** Press **L** from a terrain brush and drag outward to create a hill. Click a hill, then use **PgUp/PgDn** to change its height or **Delete** to remove it. Tall hills render in local worlds with Valheaven loaded. Hill handles and history last for the loaded world session. The terrain itself is saved. Press **T** to test the ground under your pointer in the Viking view, then use the editor hotkey to return.
 
-Settings, bookmarks, blueprints, and a log land next to the game folder. If that folder isn't writable, they go under `%AppData%\Valheaven\` instead.
+Settings, bookmarks, saved blueprints, and the menu log live beside `valheim.exe`. If that directory is read-only, the managed menu uses `%AppData%\Valheaven\`.
 
 ---
 
 ## Install
 
 1. Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/v4.0.2/boneforge-valheaven-v4.0.2-win-x64.zip) or build `version.dll` using the [build steps](#build).
-2. Extract or copy `version.dll` next to `valheim.exe`. If you built from source, you can also use the install script:
+2. Close Valheim. In Steam, select **Manage → Browse local files**. Back up any existing `version.dll`, then extract the ZIP's `version.dll` beside `valheim.exe`. For a source build, run the following command from `games/valheim`. The installer backs up the previous DLL and legacy Valheaven plug-ins under `backups/` before replacing them.
 
 ```powershell
 .\Install-Valheaven.ps1 -GamePath "D:\SteamLibrary\steamapps\common\Valheim"
 ```
 
-3. Launch Valheim and hit **F8**.
+3. Launch Valheim and press **F8**, or your saved menu key. **F6** opens top-down World Edit after you enter a world. The startup line in `Valheaven.log` records the game version, menu version, and configured menu key.
 
 Don't touch `winhttp.dll` / Doorstop for this mod.
 
-To uninstall, delete `version.dll`. Optional leftovers: `Valheaven.settings.json`, `Valheaven.bookmarks.json`, `Valheaven.blueprints.json`, `Valheaven.log`, and a `blueprints\` folder.
+To uninstall, close Valheim, remove the Valheaven `version.dll`, and restore the previous DLL if you backed one up. Keep `Valheaven.settings.json`, `Valheaven.bookmarks.json`, `Valheaven.blueprints.json`, and `blueprints\` to preserve settings and builds.
 
 ---
 
@@ -110,7 +112,7 @@ Quick rules:
 
 You'll need Windows x64, a .NET SDK (net472 build + net8 for validation), a Valheim install for references, and CMake + VS 2022 C++ (MSVC x64) for the native DLL.
 
-Projects default to:
+Run the build commands from `games/valheim`. The default game directory is:
 
 `D:\SteamLibrary\steamapps\common\Valheim`
 
@@ -130,7 +132,7 @@ That drops `ValheavenModMenu.dll` + `0Harmony.dll` under `ValheimAdminMenu/bin/R
 .\Native\VersionProxy\Build-VersionDll.ps1 -RepoRoot .
 ```
 
-Produces `version.dll` at the repo root. More notes in [`Native/VersionProxy/README.md`](Native/VersionProxy/README.md).
+Produces `games/valheim/version.dll` in the hub. The shipped DLL embeds the menu and Harmony. [Native host details](Native/VersionProxy/README.md)
 
 **3. Optional checks**
 
