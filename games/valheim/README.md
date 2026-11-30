@@ -2,7 +2,7 @@
 
 A Windows client mod for Valheim with building, crafting, and world tools. Install it beside `valheim.exe` on the PC you play on. It works with a vanilla dedicated server and runs without BepInEx.
 
-- **Current release** 4.0.2
+- **Current release** 4.0.3
 - **Verified on** Valheim 1.0.32 for Windows (Steam build 27032906, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
 - **Open menu** Press **F8** by default. Change the key in Settings.
 
@@ -13,6 +13,8 @@ Boneforge Edition is available under the [GNU General Public License v3.0](../..
 This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing are unaffiliated with the project. The mod is available free of charge and comes without warranty.
 
 ## Changelog
+
+- **4.0.3 (November 30, 2026)** The menu initializes through Unity's main-thread queue after Valheim's item database is ready. This addresses an intermittent DirectX 11 startup crash.
 
 - **November 30, 2026 hotfix retest.** Valheaven 4.0.2 passed 404 offline checks on Valheim 1.0.32. The released DLL loaded 168 Harmony patches on both renderers in disposable local worlds. Vulkan passed 46 World Edit checks covering the parts picker, snapping, blueprints and area paste. DirectX 11 passed 15 regression checks, including terrain undo and redo after a tile reload and undoing an interrupted brush stroke. [Valheim 1.0.32 hotfix notes](https://steamcommunity.com/games/892970/announcements/detail/694278903563291154)
 
@@ -75,7 +77,7 @@ Settings, bookmarks, saved blueprints, and the menu log live beside `valheim.exe
 
 ## Install
 
-1. Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/v4.0.2/boneforge-valheaven-v4.0.2-win-x64.zip) or build `version.dll` using the [build steps](#build).
+1. Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/v4.0.3/boneforge-valheaven-v4.0.3-win-x64.zip) or build `version.dll` using the [build steps](#build).
 2. Close Valheim. In Steam, select **Manage → Browse local files**. Back up any existing `version.dll`, then extract the ZIP's `version.dll` beside `valheim.exe`. For a source build, run the following command from `games/valheim`. The installer backs up the previous DLL and legacy Valheaven plug-ins under `backups/` before replacing them.
 
 ```powershell
