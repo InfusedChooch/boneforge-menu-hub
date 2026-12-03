@@ -23,13 +23,15 @@ namespace ValheimAdminMenu
             if (!view.IsOwner()) view.ClaimOwnership();
             return view.IsOwner();
         }
-                internal static bool IsInventoryItem(GameObject prefab)
+        internal static bool IsInventoryItem(GameObject prefab)
         {
-            if (!prefab || prefab.GetComponent<Character>() || prefab.GetComponent<Piece>() || prefab.GetComponent<Container>() || prefab.GetComponent<TerrainOp>() || prefab.GetComponent<Projectile>()) return false;
+            if (!prefab || prefab.GetComponent<Character>() || prefab.GetComponent<Container>() ||
+                prefab.GetComponent<TerrainOp>() || prefab.GetComponent<Projectile>()) return false;
             var drop = prefab.GetComponent<ItemDrop>();
-            return drop && drop.m_itemData != null && drop.m_itemData.m_shared != null
-                && !string.IsNullOrWhiteSpace(drop.m_itemData.m_shared.m_name)
-                && drop.m_itemData.m_shared.m_maxStackSize > 0;
+            var shared = drop ? drop.m_itemData?.m_shared : null;
+            // Valheim adds a Piece to food that can be placed as decoration.
+            return shared != null && !string.IsNullOrWhiteSpace(shared.m_name) && shared.m_maxStackSize > 0
+                && (!prefab.GetComponent<Piece>() || shared.m_itemType == ItemDrop.ItemData.ItemType.Consumable);
         }
         internal void Give(string id,int amount,int quality,string crafter=null,bool noCrafter=false,ItemEdits edits=null)
         {

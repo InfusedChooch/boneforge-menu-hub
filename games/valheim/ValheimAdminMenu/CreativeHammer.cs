@@ -265,7 +265,7 @@ namespace ValheimAdminMenu
             }
             catch (Exception caught) { AppLog.Swallow(caught); }
 
-            ApplyCreatureBrain(obj);
+            ConfigurePlacedCreature(obj);
             var spawner = obj.GetComponent<CreatureSpawner>();
             if (spawner) KeepPlacedSpawner(spawner, prefabName);
             var dungeon = obj.GetComponent<DungeonGenerator>();
@@ -443,13 +443,19 @@ namespace ValheimAdminMenu
                 UnityEngine.Object.DestroyImmediate(views[i]);
         }
 
-        /// <summary>Full AI = hunt/fight. Off = disable BaseAI, idle anims (statue mode).</summary>
-        private static void ApplyCreatureBrain(GameObject obj)
+        /// <summary>Applies the hammer's creature settings to an animal placed directly from the catalog.</summary>
+        private static void ConfigurePlacedCreature(GameObject obj)
         {
             var character = obj.GetComponent<Character>() ?? obj.GetComponentInChildren<Character>(true);
             if (!character) return;
 
-            bool fullAi = Plugin.Instance == null || Plugin.Instance.Settings.Data.hammerCreatureFullAi;
+            var settings = Plugin.Instance ? Plugin.Instance.Settings.Data : null;
+            var brains = obj.GetComponentsInChildren<BaseAI>(true);
+            int stars = settings?.hammerCreatureStars ?? 0;
+            if (stars > 0 && brains.Any(ai => ai is AnimalAI || ai is MonsterAI))
+                character.SetLevel(stars + 1);
+
+            bool fullAi = settings?.hammerCreatureFullAi ?? true;
             // Ghosts/night or raid spawns walk off and despawn in daylight or outside an event, so they seem to never spawn.
             foreach (var monster in obj.GetComponentsInChildren<MonsterAI>(true))
             {
@@ -457,7 +463,6 @@ namespace ValheimAdminMenu
                 try { monster.SetDespawnInDay(false); } catch (Exception caught) { AppLog.Swallow(caught); }
                 try { monster.SetEventCreature(false); } catch (Exception caught) { AppLog.Swallow(caught); }
             }
-            var brains = obj.GetComponentsInChildren<BaseAI>(true);
             foreach (var ai in brains)
             {
                 if (!ai) continue;

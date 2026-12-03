@@ -16,7 +16,7 @@ namespace ValheimAdminMenu
     {
         public const string Id = "local.valheim.adminmenu";
         internal const string ProductName = "Valheaven | Boneforge Edition";
-        public const string ProductVersion = "4.1.0";
+        public const string ProductVersion = "4.2.0";
         /// <summary>Minimum patch in the 1.0 series. Reflection.Check validates the installed game before patching.</summary>
         private const int MinSupportedPatch = 7;
         internal static Plugin Instance;

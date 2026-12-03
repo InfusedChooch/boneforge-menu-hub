@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using UnityEngine;
 
 namespace ValheimAdminMenu
@@ -162,9 +163,17 @@ namespace ValheimAdminMenu
                 app.Settings.Data.hammerAllPrefabs = v;
                 CreativeHammer.Tick();
                 app.Settings.Save(false);
+                rebuild = true;
             }, L.T("build.hammer_all_prefabs.help"));
             if (app.Settings.Data.hammerAllPrefabs)
             {
+                var starLabels = new[] { L.T("build.hammer_creature_stars.default"), L.T("build.hammer_creature_stars.one"), L.T("build.hammer_creature_stars.two") };
+                SelectRow(page, L.T("build.hammer_creature_stars"), () => starLabels[app.Settings.Data.hammerCreatureStars],
+                    () => starLabels.Select((label, stars) => Choice(label, () =>
+                    {
+                        app.Settings.Data.hammerCreatureStars = stars;
+                        app.Settings.Save(false);
+                    })));
                 ActionRow(page, L.T("build.hammer_catalog"), "Refresh", CreativeHammer.Refresh, L.T("build.hammer_catalog.help"));
                 ToggleRow(page, L.T("build.hammer_creature_ai"), () => app.Settings.Data.hammerCreatureFullAi, v =>
                 {

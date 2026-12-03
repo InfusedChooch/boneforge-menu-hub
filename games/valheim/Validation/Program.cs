@@ -254,8 +254,8 @@ internal static class Program
         Check(pluginAssembly.GetType("ValheimAdminMenu.HostTools")!=null,"Host authority helper present");
         Check(typeof(ExpansionFeatures).GetMethod("ApplyWeather",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Weather apply API present");
         Check(typeof(ExpansionFeatures).GetMethod("ClearWeather",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Weather clear API present");
-        Check(Plugin.ProductVersion=="4.1.0" && typeof(Plugin).Assembly.GetName().Version.ToString(3)==Plugin.ProductVersion,
-            "Menu and managed assembly report version 4.1.0");
+        Check(Plugin.ProductVersion=="4.2.0" && typeof(Plugin).Assembly.GetName().Version.ToString(3)==Plugin.ProductVersion,
+            "Menu and managed assembly report version 4.2.0");
         Check(pluginAssembly.GetType("ValheimAdminMenu.FeatureSuite")!=null,"FeatureSuite helper present");
         Check(pluginAssembly.GetType("ValheimAdminMenu.InventoryCapacity")!=null,"InventoryCapacity helper present");
         Check(typeof(SettingsData).GetField("playerInvRows")!=null && typeof(SettingsData).GetField("stackSizeMult")!=null,"Inventory capacity settings persist");
@@ -300,6 +300,14 @@ internal static class Program
         Check(typeof(Release250).GetField("CornerA",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Copy CornerA field present");
         Check(typeof(SettingsData).GetField("version")!=null,"Settings version field present");
         Check(new SettingsData().version==11,"Default settings schema is v11");
+        var hammerSettings = new SettingsData();
+        Check(hammerSettings.hammerCreatureStars == 0, "Build hammer keeps prefab levels by default");
+        hammerSettings.hammerCreatureStars = 9;
+        hammerSettings.Validate();
+        Check(hammerSettings.hammerCreatureStars == 2, "Build hammer creature stars are capped at two");
+        hammerSettings.hammerCreatureStars = -1;
+        hammerSettings.Validate();
+        Check(hammerSettings.hammerCreatureStars == 0, "Negative hammer creature stars return to the default");
         CheckRadar();
         CheckBuildMenu();
         Check(new SettingsData().menuSectionFolds,"Default section layout is dropdowns");

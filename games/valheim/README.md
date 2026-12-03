@@ -2,7 +2,7 @@
 
 A Windows client mod for Valheim with building, crafting, and world tools. Install it beside `valheim.exe` on the PC you play on. It works with a vanilla dedicated server and runs without BepInEx.
 
-- **Current release** 4.1.0
+- **Current release** 4.2.0
 - **Verified on** Valheim 1.0.32 for Windows (Steam build 27032906, network version 42). The most recent vanilla dedicated-server test used 1.0.30 (Steam build 26870846).
 - **Open menu** Press **F8** by default. Change the key in Settings.
 
@@ -13,6 +13,8 @@ Boneforge Edition is available under the [GNU General Public License v3.0](../..
 This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing are unaffiliated with the project. The mod is available free of charge and comes without warranty.
 
 ## Changelog
+
+- **4.2.0 (December 3, 2026)** Choose one or two stars for creatures placed directly with the hammer. The Items editor now lists all 96 foods that Valheim also treats as decorations. Checkbox borders stay visible at 1280×720.
 
 - **4.1.0 (December 3, 2026)** Integrates [Loathe’s Valheaven 3.1.0 update](https://github.com/Sinnisterly/valheaven-mod-menu/commit/cf2603650bf84244307e07cf621d718cec1c235c). The ESP page adds a movable map radar with adjustable range and size, optional unexplored map detail, and toggle and zoom hotkeys. Hammer All Prefabs and Plant Everything use Valheim’s Categories list. The menu’s input blocker also stops controller sticks from moving the free camera.
 
@@ -47,6 +49,10 @@ This is an unofficial Valheim mod. Iron Gate Studio and Coffee Stain Publishing 
 A full overlay menu: character cheats and QoL, building / crafting helpers, item spawner + editor, farming, world tools (weather, terrain, structure copy/paste + blueprints), teleport bookmarks, camera stuff, ESP, events, and hotkey binds.
 
 In a loaded world, open **F8 → World Edit** to shape or paint terrain, copy and preview structures, manage saved blueprints, or enable freecam building. Multiplayer terrain editing requires ownership of the loaded terrain tiles.
+
+### Hammer-placed creatures
+
+Open **Build → Tools → Hammer** and enable **Hammer all prefabs**. Choose **Default**, **1 star**, or **2 stars** under **Creature stars**, then place an animal from the hammer catalog. The choice applies to new direct placements.
 
 ### Map radar
 
@@ -85,7 +91,7 @@ Settings, bookmarks, saved blueprints, and the menu log live beside `valheim.exe
 
 ## Install
 
-1. Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/v4.1.0/boneforge-valheaven-v4.1.0-win-x64.zip) or build `version.dll` using the [build steps](#build).
+1. Download the [Windows ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/download/v4.2.0/boneforge-valheaven-v4.2.0-win-x64.zip) or build `version.dll` using the [build steps](#build).
 2. Close Valheim. In Steam, select **Manage → Browse local files**. Back up any existing `version.dll`, then extract the ZIP's `version.dll` beside `valheim.exe`. For a source build, run the following command from `games/valheim`. The installer backs up the previous DLL and legacy Valheaven plug-ins under `backups/` before replacing them.
 
 ```powershell

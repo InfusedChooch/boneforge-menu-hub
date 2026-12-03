@@ -278,7 +278,8 @@ namespace ValheimAdminMenu
             var text=Label(row,name,17);LabelColumn(text,.78f);
             FitWrappedRow(row,text,minH,12f,56f);
             var toggle=row.gameObject.AddComponent<UnityEngine.UI.Toggle>();
-            var outer=Box(row,"Checkbox",FieldColor,true);outer.anchorMin=outer.anchorMax=new Vector2(1,.5f);outer.sizeDelta=new Vector2(22,22);outer.anchoredPosition=new Vector2(-16,0);Border(outer,GoldDim);
+            var outer=Box(row,"Checkbox",GoldDim,true);outer.anchorMin=outer.anchorMax=new Vector2(1,.5f);outer.sizeDelta=new Vector2(22,22);outer.anchoredPosition=new Vector2(-16,0);
+            var face=Box(outer,"Checkbox face",FieldColor);Stretch(face,2.5f,2.5f,2.5f,2.5f);
             var fill=Box(outer,"Check",Gold);Stretch(fill,5,5,5,5);
             toggle.targetGraphic=outer.GetComponent<UnityEngine.UI.Image>();toggle.graphic=fill.GetComponent<UnityEngine.UI.Image>();
             toggle.navigation=new UnityEngine.UI.Navigation{mode=UnityEngine.UI.Navigation.Mode.None};toggle.SetIsOnWithoutNotify(read());

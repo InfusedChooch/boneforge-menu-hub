@@ -15,6 +15,7 @@ namespace ValheimAdminMenu
         public bool hammerAllPrefabs;
         /// <summary>True = normal AI for hammer-spawned creatures; false = idle in place.</summary>
         public bool hammerCreatureFullAi = true;
+        public int hammerCreatureStars;
         public bool forceEnableMap, walkOnWater, fullbright, bypassDungeonGates;
         public float fullbrightIntensity = 0.5f;
         public bool alwaysDay,fastTraining,superJump,infiniteDurability,instantHarvest;
@@ -105,6 +106,7 @@ namespace ValheimAdminMenu
             fullbrightIntensity = Clamp(fullbrightIntensity, .1f, 2f, .5f);
             foreach(var preset in spawnPresets)if(preset!=null) { preset.quality=Mathf.Clamp(preset.quality,1,ItemEditor.MaxQuality);if(preset.crafter==null)preset.crafter="";if(preset.edits==null || !preset.edits.Valid())preset.edits=new ItemEdits(); }
             if (!Rules.ValidHotkey((KeyCode)hotkey)) hotkey = (int)KeyCode.F8;
+            hammerCreatureStars = Mathf.Clamp(hammerCreatureStars, 0, 2);
             jumpMultiplier=Clamp(jumpMultiplier,1,8,2);
             // Legacy Fast training when skillXpMult was never saved (JsonUtility default 0).
             if (skillXpMult < 1f) skillXpMult = fastTraining ? 25f : 1f;
