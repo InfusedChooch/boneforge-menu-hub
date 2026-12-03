@@ -29,30 +29,39 @@ function Resolve-CMake {
 $cmake = Resolve-CMake
 & (Join-Path $PSScriptRoot 'Embed-Payload.ps1') -RepoRoot $RepoRoot
 
-$build = Join-Path $PSScriptRoot 'build'
-New-Item -ItemType Directory -Force -Path $build | Out-Null
-Push-Location $build
+# Keep Windows profile paths out of the native DLL and debug symbols.
+$buildRoot = (Resolve-Path -LiteralPath $env:ProgramData).ProviderPath
+$work = Join-Path $buildRoot ('Valheaven-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work | Out-Null
+$temp, $tmp = $env:TEMP, $env:TMP
 try {
-    & $cmake -G 'Visual Studio 17 2022' -A x64 ..
-    if ($LASTEXITCODE -ne 0) { throw "cmake configure failed: $LASTEXITCODE" }
-    & $cmake --build . --config $Config
-    if ($LASTEXITCODE -ne 0) { throw "cmake build failed: $LASTEXITCODE" }
-}
-finally { Pop-Location }
+    New-Item -ItemType Directory -Path "$work\src", "$work\temp" | Out-Null
+    Copy-Item -Path "$PSScriptRoot\*" -Include '*.c', '*.h', '*.rc', '*.def', '*.bin', 'CMakeLists.txt' -Destination "$work\src"
+    $env:TEMP = $env:TMP = "$work\temp"
 
-$out = Join-Path $build "$Config\version.dll"
-$pdb = Join-Path $build "$Config\version.pdb"
-if (!(Test-Path -LiteralPath $out)) { 
-    $out = Join-Path $build 'version.dll' 
-    $pdb = Join-Path $build 'version.pdb'
-}
-if (Test-Path -LiteralPath $out) {
-    Copy-Item -LiteralPath $out -Destination (Join-Path $RepoRoot 'version.dll') -Force
+    # No -G: CMake picks the installed Visual Studio.
+    & $cmake -S "$work\src" -B "$work\build" -A x64
+    if ($LASTEXITCODE -ne 0) { throw "cmake configure failed: $LASTEXITCODE" }
+    & $cmake --build "$work\build" --config $Config
+    if ($LASTEXITCODE -ne 0) { throw "cmake build failed: $LASTEXITCODE" }
+
+    $output = Join-Path $work "build\$Config"
+    $dll = Join-Path $output 'version.dll'
+    $pdb = Join-Path $output 'version.pdb'
+    Copy-Item -LiteralPath $dll -Destination $RepoRoot -Force
     Write-Host "Ship artifact: $(Join-Path $RepoRoot 'version.dll')"
     if (Test-Path -LiteralPath $pdb) {
-        Copy-Item -LiteralPath $pdb -Destination (Join-Path $RepoRoot 'version.pdb') -Force
+        Copy-Item -LiteralPath $pdb -Destination $RepoRoot -Force
         Write-Host "Ship artifact: $(Join-Path $RepoRoot 'version.pdb')"
     }
-} else {
-    Write-Warning 'version.dll not found after build; check CMake output paths.'
+}
+finally {
+    $env:TEMP, $env:TMP = $temp, $tmp
+    if (Test-Path -LiteralPath $work) {
+        $created = Get-Item -LiteralPath $work
+        if ($created.FullName -ne $work -or $created.Parent.FullName -ne $buildRoot -or ($created.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Unexpected native build directory: $work"
+        }
+        Remove-Item -LiteralPath $created.FullName -Recurse -Force -ErrorAction Continue
+    }
 }

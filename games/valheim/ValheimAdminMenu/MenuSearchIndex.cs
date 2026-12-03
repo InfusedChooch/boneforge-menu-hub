@@ -51,6 +51,7 @@ namespace ValheimAdminMenu
             H("search.flying_mount", "search.flying_mount.kw", 0, 3),
             H("search.mount_next", "search.mount_next.kw", 0, 3),
             H("search.paste_level", "search.paste_level.kw", MenuView.WorldEditTab, MenuView.WorldEditStructuresSub),
+            H("search.radar", "search.radar.kw", 10, 0),
             H("search.photo_mode", "search.photo_mode.kw", 9, -1),
             H("search.minimap_zoom", "search.minimap_zoom.kw", 9, -1),
             H("search.tp_ping", "search.tp_ping.kw", 8, -1),

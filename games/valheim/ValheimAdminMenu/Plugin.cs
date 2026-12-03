@@ -16,7 +16,7 @@ namespace ValheimAdminMenu
     {
         public const string Id = "local.valheim.adminmenu";
         internal const string ProductName = "Valheaven | Boneforge Edition";
-        public const string ProductVersion = "4.0.4";
+        public const string ProductVersion = "4.1.0";
         /// <summary>Minimum patch in the 1.0 series. Reflection.Check validates the installed game before patching.</summary>
         private const int MinSupportedPatch = 7;
         internal static Plugin Instance;
@@ -39,6 +39,7 @@ namespace ValheimAdminMenu
         internal WorldEditHistory EditHistory;
         internal TerrainSculptMode Sculpt;
         internal Overlay Overlay;
+        internal Radar Radar;
         internal MenuView Menu;
         private Harmony harmony;
         private CursorLockMode priorLock;
@@ -68,6 +69,7 @@ namespace ValheimAdminMenu
             Sculpt = new TerrainSculptMode(this);
             Network = new ClientPlayers(this);
             Overlay = new Overlay(this);
+            Radar = new Radar(this);
             Menu = new MenuView(this);
             Settings = new SavedSettings(this);
             var game = global::Version.CurrentVersion;
@@ -144,6 +146,7 @@ namespace ValheimAdminMenu
                     Settings.PendingPlayer = true;
                     Commands.Clear();
                     Overlay.Clear();
+                    Radar.Clear();
                 }
                 CharacterListGuard.Tick();
                 Features.Tick(player);
@@ -158,6 +161,7 @@ namespace ValheimAdminMenu
                 if (Open) BlockNativeUI();
                 Network.Tick();
                 Overlay.Tick();
+                Radar.Tick();
                 Menu.Tick();
                 for (int i = 0; i < 4 && Commands.Count > 0; i++)
                 {
@@ -220,7 +224,7 @@ namespace ValheimAdminMenu
             EditHistory.Clear();
             SetOpen(false);
             if (Settings != null) { Settings.CaptureCharacterState = false; Settings.PendingPlayer = true; }
-            Commands.Clear(); Features.Restore(); Expansion.Reset(); Phase.Reset(); Overlay.Clear(); Menu.ResetScene(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear();
+            Commands.Clear(); Features.Restore(); Expansion.Reset(); Phase.Reset(); Overlay.Clear(); Radar.Clear(); Menu.ResetScene(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear();
         }
         internal void SetOpen(bool open)
         {
@@ -380,10 +384,10 @@ namespace ValheimAdminMenu
             RequirePlayer();
             if (!ZNetScene.instance) throw new InvalidOperationException("Wait for the world to finish loading.");
         }
-        private void OnDisable() { Sculpt?.StopImmediately(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear(); SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Commands.Clear(); }
+        private void OnDisable() { Sculpt?.StopImmediately(); PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear(); SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Radar?.Clear(); Commands.Clear(); }
         private void OnDestroy()
         {
-            SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Network?.Dispose(); Overlay?.Clear(); Menu?.Dispose();
+            SetOpen(false); Features?.Restore(); Expansion?.Reset(); Phase?.Reset(); Network?.Dispose(); Overlay?.Clear(); Radar?.Dispose(); Menu?.Dispose();
             SceneManager.activeSceneChanged -= SceneChanged;
             PlantEverything.Clear(); CreativeHammer.Clear(); ViewControls.Clear(); WaterControls.Clear(); MapControls.Clear();
             harmony?.UnpatchAll(Id);
@@ -560,5 +564,15 @@ namespace ValheimAdminMenu
             }
         }
         private static void Postfix(ref float __result) { if (Plugin.BlockingInput) __result = 0; }
+    }
+    // Newer builds (seen in 1.0.32, missing in 1.0.7) also read the whole stick, e.g. in free-fly.
+    [HarmonyPatch]
+    internal static class StickVectorPatch
+    {
+        private static IEnumerable<MethodBase> Sticks() => new[] { "GetJoyRightStick", "GetJoyLeftStick" }
+            .Select(name => (MethodBase)AccessTools.Method(typeof(ZInput), name, Type.EmptyTypes)).Where(method => method != null);
+        private static bool Prepare() => Sticks().Any();
+        private static IEnumerable<MethodBase> TargetMethods() => Sticks();
+        private static void Postfix(ref Vector2 __result) { if (Plugin.BlockingInput) __result = Vector2.zero; }
     }
 }
