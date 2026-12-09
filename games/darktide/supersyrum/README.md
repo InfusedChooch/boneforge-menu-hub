@@ -15,6 +15,14 @@ SuperSyrum brings enemy overlays and Gambits combat assists into one Darktide Mo
 4. For outlines, extract N17rix's Emperor Vision 1.3 to `mods/emperor_vision`. Remove the standalone `emperor_vision` entry from the load order and keep its folder on disk. SuperSyrum reads the renderer from there. With the outline files absent, ESP uses Basic Boxes.
 5. Launch the game and open **Mod Options → SuperSyrum**. On first load, SuperSyrum imports available settings, keybinds, and enabled states for the original ESP and Gambits from the same DMF profile. It also imports saved Emperor Vision settings when it first finds the renderer.
 
+## Finding settings
+
+- **ESP** has the overlay switch, style picker, and **Basic Boxes Display** settings.
+- **Gambits** has the main switch, active profile, activation keys, aim settings, triggerbot, and auto guard. **Target Profiles** holds the custom and class-specific targeting rules.
+- **Emperor Vision** has the shared outline controls and toggle key. Use **Boss Outlines**, **Elite Outlines**, **Special Outlines**, and **Other Outlines** for individual enemies.
+
+With Alf's DMF Extensions, use the arrows on the tab bar to see more pages. In standard DMF, the same pages appear as headings in Mod Options.
+
 ## Testing
 
 Run `luajit check.lua` from `games/darktide` to check registration, settings migration, overlay switching, and independent feature toggles.

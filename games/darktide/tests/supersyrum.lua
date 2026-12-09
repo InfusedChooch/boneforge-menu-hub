@@ -84,9 +84,28 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
             local data = mod:io_dofile(paths.mod_data)
             assert(data.name == "SuperSyrum" and data.is_togglable)
             local widgets = data.options.widgets
-            assert(#widgets == (outline_files and 3 or 2)
-                and widgets[1].setting_id == "esp_options" and widgets[2].setting_id == "gambits_options")
-            assert(widgets[1].sub_widgets[1].setting_id == "enable_esp" and widgets[2].sub_widgets[1].setting_id == "enable_gambits")
+            local pages = { "esp_options", "gambits_options", "gambits_profiles" }
+            if outline_files then
+                for _, id in ipairs({ "outline_options", "outline_bosses", "outline_elites", "outline_specials", "outline_other" }) do
+                    table.insert(pages, id)
+                end
+            end
+            assert(#widgets == #pages)
+            for i, id in ipairs(pages) do
+                assert(widgets[i].setting_id == id and widgets[i].tab == strings[id].en)
+            end
+            assert(widgets[1].sub_widgets[1].setting_id == "enable_esp")
+            assert(widgets[1].sub_widgets[3].setting_id == "basic_box_options")
+            assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
+            assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
+            assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
+            assert(#widgets[3].sub_widgets == 8 and widgets[3].sub_widgets[1].setting_id == "priority_targets")
+            if outline_files then
+                for i, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
+                    local widget = widgets[4 + i].sub_widgets[1]
+                    assert(widget.setting_id == "emperor_vision_" .. breed .. "_group" and widget.tab == nil)
+                end
+            end
             apply_defaults(widgets)
             mod:io_dofile(paths.mod_script)
         end,
@@ -145,14 +164,38 @@ assert(upgradable.draw_box == true and upgradable.enable_gambits == true)
 
 local outline_files = {
     emperor_vision_localization = [[return { color = { en = "Outline Color" } }]],
-    emperor_vision_config = [[return { default_color = 120 }]],
+    emperor_vision_config = [[
+        return {
+            default_color = 120,
+            UNKNOWN_BREED_KEY = "unknown",
+            get_setting_ids = function(breed) return { group = breed .. "_group" } end,
+            get_ordered_breed_entries = function()
+                return {
+                    { breed_name = "boss", category = "captain" },
+                    { breed_name = "elite", category = "far" },
+                    { breed_name = "special", category = "disabler" },
+                }
+            end,
+        }
+    ]],
     emperor_vision_data = [[
         local mod = get_mod("emperor_vision")
         local config = mod:io_dofile("emperor_vision/scripts/mods/emperor_vision/emperor_vision_config")
-        return { options = { widgets = {
+        local widgets = {
             { setting_id = "color", title = mod:localize("color"), localize = false,
               type = "numeric", default_value = config.default_color },
-        } } }
+        }
+        for _, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
+            widgets[#widgets + 1] = {
+                setting_id = config.get_setting_ids(breed).group,
+                tab = breed, title = breed, type = "group", localize = false,
+                sub_widgets = {
+                    { setting_id = breed .. "_enabled", title = "Enabled", localize = false,
+                      type = "checkbox", default_value = true },
+                },
+            }
+        end
+        return { options = { widgets = widgets } }
     ]],
     emperor_vision = [[
         local mod = get_mod("emperor_vision")
@@ -174,7 +217,7 @@ local outline_files = {
     ]],
 }
 local outline_settings = {}
-local inherited_outline = { emperor_vision = { color = 65 } }
+local inherited_outline = { emperor_vision = { color = 65, special_enabled = false } }
 local integrated, integrated_hooks, integrated_calls, set_player =
     load_supersyrum(inherited_outline, outline_settings, {}, outline_files)
 local draw_boxes = integrated_hooks["HudElementCrosshair.update"]
@@ -188,6 +231,7 @@ assert(outline_settings.esp_style == "emperor_vision" and integrated.outlines_ac
 add_extension(outline_system, nil, "existing_enemy", "MinionOutlineExtension")
 assert(test_outlines.existing_enemy)
 assert(outline_settings.emperor_vision_color == 65, "Emperor Vision settings should migrate")
+assert(outline_settings.emperor_vision_special_enabled == false, "Moved outline settings should migrate")
 integrated:set("emperor_vision_color", 77, true)
 draw_boxes()
 assert(integrated_calls() == 0, "Boxes should be hidden when Emperor Vision is drawing")

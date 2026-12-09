@@ -1,5 +1,6 @@
 local host = get_mod("supersyrum")
 local source_path = "emperor_vision/scripts/mods/emperor_vision/"
+local config_path = source_path .. "emperor_vision_config"
 local settings_prefix = "emperor_vision_"
 local loader = Mods and Mods.lua
 if not loader or get_mod("emperor_vision") then
@@ -19,6 +20,7 @@ end
 
 local renderer = { enabled = false }
 local on_outline_extension_added
+local config
 local strings
 local language = Application.user_setting("language_id")
 local env = setmetatable({
@@ -31,10 +33,17 @@ local env = setmetatable({
 }, { __index = getfenv(1) })
 
 function renderer:io_dofile(path)
+    if path == config_path and config then
+        return config
+    end
     local source = assert(scripts[path], "Unexpected Emperor Vision script: " .. path)
     local chunk = assert(loader.loadstring(source, "@../mods/" .. path .. ".lua"))
     setfenv(chunk, env)
-    return chunk()
+    local result = chunk()
+    if path == config_path then
+        config = result
+    end
+    return result
 end
 
 function renderer:localize(id)
@@ -82,7 +91,24 @@ end
 local function load_widgets()
     local widgets = renderer:io_dofile(source_path .. "emperor_vision_data").options.widgets
     prepare_widgets(widgets)
-    return widgets
+
+    local page_by_category = {
+        captain = "outline_bosses", monster = "outline_bosses", witch = "outline_bosses",
+        elite = "outline_elites", far = "outline_elites", shield = "outline_elites",
+        disabler = "outline_specials", sniper = "outline_specials", special = "outline_specials",
+    }
+    local pages = {}
+    if config and config.get_ordered_breed_entries and config.get_setting_ids then
+        for _, entry in ipairs(config.get_ordered_breed_entries()) do
+            local group_id = config.get_setting_ids(entry.breed_name).group
+            pages[settings_prefix .. group_id] = page_by_category[entry.category] or "outline_other"
+        end
+        if config.UNKNOWN_BREED_KEY then
+            local group_id = config.get_setting_ids(config.UNKNOWN_BREED_KEY).group
+            pages[settings_prefix .. group_id] = "outline_other"
+        end
+    end
+    return widgets, pages
 end
 
 local function load_renderer()

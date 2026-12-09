@@ -101,20 +101,15 @@ return {
     options = {
         widgets = {
             {
-                setting_id = "general_settings",
+                setting_id = "priority_profile",
+                type = "dropdown",
+                options = profile_options,
+                default_value = "auto"
+            },
+            {
+                setting_id = "gambits_activation",
                 type = "group",
                 sub_widgets = {
-                    {
-                        setting_id = "enable_fov_check",
-                        type = "checkbox",
-                        default_value = true
-                    },
-                    {
-                        setting_id = "fov_angle",
-                        type = "numeric",
-                        default_value = 25,
-                        range = { 1, 360 }
-                    },
                     {
                         setting_id = "use_mouse2_fallback",
                         type = "checkbox",
@@ -128,6 +123,32 @@ return {
                         keybind_trigger = "held",
                         keybind_type = "function_call",
                         function_name = "toggle_aim"
+                    },
+                    {
+                        setting_id = "boss_lock_keybind",
+                        type = "keybind",
+                        default_value = {"left shift"},
+                        keybind_global = true,
+                        keybind_trigger = "held",
+                        keybind_type = "function_call",
+                        function_name = "toggle_boss_lock"
+                    },
+                }
+            },
+            {
+                setting_id = "general_settings",
+                type = "group",
+                sub_widgets = {
+                    {
+                        setting_id = "enable_fov_check",
+                        type = "checkbox",
+                        default_value = true
+                    },
+                    {
+                        setting_id = "fov_angle",
+                        type = "numeric",
+                        default_value = 25,
+                        range = { 1, 360 }
                     },
                     {
                         setting_id = "disable_when_teammates_are_dead",
@@ -163,21 +184,6 @@ return {
                         setting_id = "enable_spread_compensation",
                         type = "checkbox",
                         default_value = true
-                    },
-                    {
-                        setting_id = "priority_profile",
-                        type = "dropdown",
-                        options = profile_options,
-                        default_value = "auto"
-                    },
-                    {
-                        setting_id = "boss_lock_keybind",
-                        type = "keybind",
-                        default_value = {"left shift"},
-                        keybind_global = true,
-                        keybind_trigger = "held",
-                        keybind_type = "function_call",
-                        function_name = "toggle_boss_lock"
                     },
                 }
             },
@@ -223,49 +229,51 @@ return {
                     },
                 }
             },
-            {
-                -- "Custom" profile — the original per-enemy dropdowns.
-                -- Only active when priority_profile == "custom" (or as
-                -- the auto fallback when no archetype can be detected).
-                setting_id = "priority_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("", CLASS_DEFAULTS.veteran)
-            },
-            {
-                setting_id = "veteran_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("veteran_", CLASS_DEFAULTS.veteran)
-            },
-            {
-                setting_id = "zealot_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("zealot_", CLASS_DEFAULTS.zealot)
-            },
-            {
-                setting_id = "psyker_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("psyker_", CLASS_DEFAULTS.psyker)
-            },
-            {
-                setting_id = "ogryn_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("ogryn_", CLASS_DEFAULTS.ogryn)
-            },
-            {
-                setting_id = "adamant_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("adamant_", CLASS_DEFAULTS.adamant)
-            },
-            {
-                setting_id = "broker_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("broker_", CLASS_DEFAULTS.broker)
-            },
-            {
-                setting_id = "cryptic_profile_targets",
-                type = "group",
-                sub_widgets = make_target_widgets("cryptic_", CLASS_DEFAULTS.cryptic)
-            },
         }
-    }
+    },
+    profiles = {
+        {
+            -- "Custom" profile — the original per-enemy dropdowns.
+            -- Only active when priority_profile == "custom" (or as
+            -- the auto fallback when no archetype can be detected).
+            setting_id = "priority_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("", CLASS_DEFAULTS.veteran)
+        },
+        {
+            setting_id = "veteran_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("veteran_", CLASS_DEFAULTS.veteran)
+        },
+        {
+            setting_id = "zealot_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("zealot_", CLASS_DEFAULTS.zealot)
+        },
+        {
+            setting_id = "psyker_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("psyker_", CLASS_DEFAULTS.psyker)
+        },
+        {
+            setting_id = "ogryn_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("ogryn_", CLASS_DEFAULTS.ogryn)
+        },
+        {
+            setting_id = "adamant_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("adamant_", CLASS_DEFAULTS.adamant)
+        },
+        {
+            setting_id = "broker_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("broker_", CLASS_DEFAULTS.broker)
+        },
+        {
+            setting_id = "cryptic_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("cryptic_", CLASS_DEFAULTS.cryptic)
+        },
+    },
 }
