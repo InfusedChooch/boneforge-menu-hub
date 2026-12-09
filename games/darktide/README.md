@@ -1,11 +1,12 @@
 # Warhammer 40,000: Darktide
 
-This folder contains two imported Darktide Mod Framework (DMF) mods and the Boneforge Observer diagnostic mod. The initial import on November 25, 2026 preserves the installed Lua files, manifests, and original Apache 2.0 licenses. Those files matched the corresponding source archives byte for byte.
+This folder contains two Darktide Mod Framework (DMF) mods, SuperSyrum and Boneforge Observer.
 
-| Mod | In-game name | Source archive revision |
-| --- | --- | --- |
-| [darktide-lua-esp](darktide-lua-esp/) | gir489's ESP. Draws enemy boxes, names, and health bars. | `db417906d5add0a295bc16fd91caa147d6f7656a` |
-| [darktide-lua-gambits](darktide-lua-gambits/) | Priority Target Auto-Aim. Provides configurable targeting and combat assists. | `05e62fcc997b981ccf3318c1c718e107a579c4cc` |
+### SuperSyrum
+
+SuperSyrum combines ESP, Gambits, and optional Emperor Vision outlines under one Mod Options entry. See the [SuperSyrum README](supersyrum/README.md) for installation, upgrading, and testing.
+
+The original [Lua ESP](darktide-lua-esp/) and [Gambits](darktide-lua-gambits/) folders preserve the imported source, manifests, and licenses for reference. Their authors and source revisions are listed in the [SuperSyrum credits](supersyrum/README.md#sources-and-credits).
 
 ### Boneforge Observer
 
@@ -33,13 +34,10 @@ When updating the pin, record the Darktide patch that the new commit represents 
 
 ### Installation
 
-1. Close Darktide. Use a working Darktide Mod Loader and Darktide Mod Framework installation.
-2. Copy the mod folders you want into the game's `mods` directory. Each folder's `.mod` file must sit directly inside it. If Vortex manages your installation, deploy updated copies through Vortex so a later deployment keeps your changes.
-3. Enable each installed folder in the load order. For a manual installation, add `darktide-lua-esp`, `darktide-lua-gambits`, or `boneforge-observer` on its own line in `mods/mod_load_order.txt`. Preserve the existing entries. ESP registers internally as `espenis` and uses `darktide-lua-esp` in the load order.
-4. Launch Darktide and open DMF's Mod Options. Look for the in-game name of each mod you installed.
+Close Darktide and make sure the Darktide Mod Loader and Darktide Mod Framework are active. Follow the [SuperSyrum install instructions](supersyrum/README.md#installation) above. To install Observer, copy `boneforge-observer` into the game's `mods` directory and add `boneforge-observer` to `mods/mod_load_order.txt`. If you use Vortex, deploy the mod there so it persists across deployments.
 
 ### After a game update
 
-Run `luajit check.lua` from this directory. It checks the manifests, compiles their Lua entry points, and loads their settings and English display names.
+Run `luajit check.lua` from this directory. It checks the original mod sources, SuperSyrum's registration, settings import and overlay switching, and Observer's diagnostic hooks.
 
-Then check the updated game with DMF enabled. In the Psykhanium, toggle an ESP display option and confirm the overlay changes. For Gambits, select a target class, test its configured activation input, and confirm targeting stops on release. Check the Darktide console log for new Lua errors. Record the Steam build ID and which checks passed when updating either mod.
+Follow the [SuperSyrum in-game check](supersyrum/README.md#testing) in the Psykhanium and check the Darktide console log for new Lua errors.

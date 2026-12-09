@@ -31,5 +31,6 @@ end
 
 check("darktide-lua-esp", "espenis")
 check("darktide-lua-gambits", "darktide-lua-gambits")
+dofile("tests/supersyrum.lua")
 check("boneforge-observer", "boneforge-observer")
 dofile("tests/observer_wallet.lua")
