@@ -6,26 +6,35 @@ local remaining = 0
 local current_system
 local applied = {}
 local templates = {}
+local emperor_slots, emperor_cover_slots = {}, {}
 
 local function minion_alive(unit)
     return HEALTH_ALIVE and HEALTH_ALIVE[unit]
 end
 
-for _, color in ipairs(config.palette) do
-    local name = "supersyrum_outline_" .. color.id
+local function register_color(name, rgb)
     -- Higher numerical priority lets game pings and ability markers take over.
     templates[name] = {
         priority = 128,
-        color = color.rgb,
+        color = rgb,
         material_layers = { "minion_outline" },
         visibility_check = minion_alive,
     }
     templates[name .. "_cover"] = {
         priority = 128,
-        color = color.rgb,
+        color = rgb,
         material_layers = { "minion_outline", "minion_outline_reversed_depth" },
         visibility_check = minion_alive,
     }
+end
+
+for _, color in ipairs(config.palette) do
+    register_color("supersyrum_outline_" .. color.id, color.rgb)
+end
+for id, rgb in pairs(config.emperor_vision_colors) do
+    local name = "supersyrum_outline_emperor_" .. id
+    register_color(name, { rgb[1] / 255, rgb[2] / 255, rgb[3] / 255 })
+    emperor_slots[id], emperor_cover_slots[id] = name, name .. "_cover"
 end
 
 local function world_systems()
@@ -47,8 +56,7 @@ local function remove_outlines()
     applied = {}
 end
 
-local function category_for(breed)
-    local tags = breed.tags or {}
+local function category_for(breed, tags)
     if breed.is_boss then
         return "boss"
     elseif tags.special then
@@ -59,7 +67,26 @@ local function category_for(breed)
     return "regular"
 end
 
-local function wanted_slot(unit, extension, player_position, distance_squared, slots)
+local function emperor_color_for(category, tags)
+    if category == "boss" then
+        if tags.witch then return "daemonhost" end
+        if tags.captain or tags.cultist_captain then return "captain" end
+        return "monstrosity"
+    elseif category == "special" then
+        if tags.disabler then return "disabler" end
+        if tags.sniper then return "sniper" end
+        return tags.far and "ranged_elite" or "specialist"
+    elseif tags.ritualist or tags.vanguard then
+        return "neutral"
+    elseif category == "elite" then
+        return (tags.far or tags.close) and "ranged_elite" or "melee_elite"
+    elseif tags.horde or tags.roamer then
+        return tags.far and "ranged_regular" or "melee_regular"
+    end
+    return "neutral"
+end
+
+local function wanted_slot(unit, extension, player_position, distance_squared, slots, preset_slots)
     if extension.name ~= "MinionOutlineExtension" or not minion_alive(unit) then
         return
     end
@@ -72,7 +99,13 @@ local function wanted_slot(unit, extension, player_position, distance_squared, s
     local data = ScriptUnit.has_extension(unit, "unit_data_system")
     local breed = data and data:breed()
     if breed and (not extension.outline_config or ScriptUnit.has_extension(unit, "visual_loadout_system")) then
-        return slots[category_for(breed)]
+        local tags = breed.tags or {}
+        local category = category_for(breed, tags)
+        local slot = slots[category]
+        if slot and preset_slots then
+            return preset_slots[emperor_color_for(category, tags)]
+        end
+        return slot
     end
 end
 
@@ -109,6 +142,10 @@ local function update(dt)
     local range = tonumber(mod:get("outlines_range")) or config.default_range
     local distance_squared = range * range
     local suffix = mod:get("outlines_through_cover") and "_cover" or ""
+    local preset_slots
+    if mod:get("outlines_color_preset") == "emperor_vision" then
+        preset_slots = suffix == "_cover" and emperor_cover_slots or emperor_slots
+    end
     local slots = {}
     for _, category in ipairs(config.categories) do
         local id = "outlines_" .. category.id
@@ -127,7 +164,8 @@ local function update(dt)
     end
     local enemy_sides = player_side.enemy_sides_lookup
     for unit, extension in pairs(units) do
-        local slot = enemy_sides[sides[unit]] and wanted_slot(unit, extension, player_position, distance_squared, slots)
+        local slot = enemy_sides[sides[unit]]
+            and wanted_slot(unit, extension, player_position, distance_squared, slots, preset_slots)
         local old = applied[unit]
         if old and old ~= slot then
             system:remove_outline(unit, old)

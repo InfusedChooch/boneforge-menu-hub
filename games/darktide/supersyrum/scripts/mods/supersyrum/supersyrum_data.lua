@@ -79,6 +79,16 @@ end
 local outline_settings = {
     { setting_id = "outlines_range", type = "numeric", range = { 5, 120 }, default_value = outline_config.default_range },
     { setting_id = "outlines_through_cover", type = "checkbox", default_value = false },
+    {
+        setting_id = "outlines_color_preset",
+        type = "dropdown",
+        default_value = "custom",
+        tooltip = "outlines_color_preset_description",
+        options = {
+            { text = "outlines_preset_custom", value = "custom" },
+            { text = "outlines_preset_emperor_vision", value = "emperor_vision" },
+        },
+    },
 }
 for _, category in ipairs(outline_config.categories) do
     local id = "outlines_" .. category.id

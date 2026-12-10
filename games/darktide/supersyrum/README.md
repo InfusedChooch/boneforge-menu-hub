@@ -29,7 +29,7 @@ Keep one `supersyrum` entry alongside DMF and your other mods. Remove the standa
 ## Finding settings
 
 - **ESP** has the overlay switch, style picker, and **Basic Boxes Display** settings.
-- **Outlines** sets the range, colors, enemy groups, and visibility through cover for SuperSyrum Outlines. Regular enemies are off by default. Game pings and ability markers take priority.
+- **Outlines** sets the range, colors, enemy groups, and visibility through cover for SuperSyrum Outlines. Choose **Color Preset → Emperor Vision** to use the original default colors by enemy type with the built-in renderer. The preset works without the optional files and honors the existing enemy filters, range, and cover settings. Select **Custom** to use the saved colors below. Regular enemies are off by default. Game pings and ability markers take priority.
 - **Gambits** has the main switch, active profile, activation keys, aim settings, triggerbot, and auto guard. **Target Profiles** holds the custom and class-specific targeting rules.
 - With the optional local renderer installed, **Emperor Vision** has its shared controls and toggle key. Use **Boss Outlines**, **Elite Outlines**, **Special Outlines**, and **Other Outlines** for individual enemies.
 

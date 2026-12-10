@@ -104,8 +104,11 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             local styles = widgets[1].sub_widgets[2].options
             assert(#styles == (expected_directory and 3 or 2) and styles[1].value == "outlines")
             assert(widgets[4].sub_widgets[1].setting_id == "outlines_range")
+            local preset = widgets[4].sub_widgets[3]
+            assert(preset.setting_id == "outlines_color_preset", "Outlines must offer the preset without local files")
+            assert(preset.default_value == "custom" and preset.options[2].value == "emperor_vision")
             local color_options = {}
-            for i = 3, #widgets[4].sub_widgets do
+            for i = 4, #widgets[4].sub_widgets do
                 local options = widgets[4].sub_widgets[i].sub_widgets[2].options
                 assert(not color_options[options[1]], "Outline dropdowns must have independent option entries")
                 color_options[options[1]] = true
@@ -384,6 +387,35 @@ native.update(0.01)
 local red_cover = "supersyrum_outline_red_cover"
 assert(system:has_outline("elite", red_cover) and not system:has_outline("elite", amber))
 assert(outline_templates[red_cover].material_layers[2] == "minion_outline_reversed_depth")
+
+minion("gunner", enemy_side, 6, { elite = true, far = true })
+minion("shotgunner", enemy_side, 6, { elite = true, close = true })
+minion("sniper", enemy_side, 6, { special = true, sniper = true })
+minion("hound", enemy_side, 6, { special = true, disabler = true })
+minion("daemonhost", enemy_side, 6, { witch = true, monster = true })
+breeds.daemonhost.is_boss = true
+minion("ritualist", enemy_side, 6, { ritualist = true })
+native:set("outlines_color_preset", "emperor_vision", true)
+native.update(0.01)
+local function expect_rgb(unit, red, green, blue)
+    local outline = outline_templates[units[unit].outlines[1]]
+    assert(outline and outline.color[1] == red / 255 and outline.color[2] == green / 255
+        and outline.color[3] == blue / 255, unit .. " should use its Emperor Vision color")
+    assert(outline.material_layers[2] == "minion_outline_reversed_depth")
+end
+expect_rgb("elite", 0, 120, 255)
+expect_rgb("gunner", 0, 255, 120)
+expect_rgb("shotgunner", 0, 255, 120)
+expect_rgb("sniper", 255, 0, 0)
+expect_rgb("hound", 255, 255, 0)
+expect_rgb("daemonhost", 255, 0, 180)
+expect_rgb("ritualist", 200, 200, 200)
+assert(#units.regular.outlines == 0 and #units.far_elite.outlines == 0)
+assert(system:has_outline("specialist", stock_ping))
+native:set("outlines_color_preset", "custom", true)
+native.update(0.01)
+assert(system:has_outline("elite", red_cover), "Returning to Custom must restore existing colors")
+
 game.HEALTH_ALIVE.elite = false
 assert(not outline_templates[red_cover].visibility_check("elite"))
 native.update(0.2)
@@ -399,4 +431,4 @@ assert(native:get("enable_gambits"))
 print("PASS SuperSyrum registration, feature toggles, and settings migration")
 print("PASS Emperor Vision activation, Basic Boxes switching, and independent Gambits toggle")
 print("PASS embedded Emperor Vision, standalone compatibility, and incomplete-copy fallback")
-print("PASS native outlines without Emperor Vision, including range, side checks, switches, and stock pings")
+print("PASS native outlines and Emperor Vision colors without external files, including filters, switches, and stock pings")
