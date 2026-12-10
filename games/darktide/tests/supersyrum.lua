@@ -104,6 +104,13 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             local styles = widgets[1].sub_widgets[2].options
             assert(#styles == (expected_directory and 3 or 2) and styles[1].value == "outlines")
             assert(widgets[4].sub_widgets[1].setting_id == "outlines_range")
+            local color_options = {}
+            for i = 3, #widgets[4].sub_widgets do
+                local options = widgets[4].sub_widgets[i].sub_widgets[2].options
+                assert(not color_options[options[1]], "Outline dropdowns must have independent option entries")
+                color_options[options[1]] = true
+                for _, option in ipairs(options) do assert(strings[option.text].en) end
+            end
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
             assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
