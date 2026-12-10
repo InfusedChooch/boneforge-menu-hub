@@ -1,6 +1,7 @@
 local mod = get_mod("supersyrum")
 local path = "supersyrum/scripts/mods/supersyrum/"
 local esp = mod:io_dofile(path .. "esp_data").options.widgets
+local outline_config = mod:io_dofile(path .. "outlines_config")
 local gambits_data = mod:io_dofile(path .. "gambits_data")
 local gambits = gambits_data.options.widgets
 local profiles = gambits_data.profiles
@@ -48,6 +49,9 @@ if outline_widgets and not mod:get("emperor_vision_settings_imported") then
     copy_settings(outline_widgets, settings.emperor_vision or {}, #integration.settings_prefix)
     mod:set("emperor_vision_settings_imported", true)
 end
+if not outline_widgets and mod:get("esp_style") == "emperor_vision" then
+    mod:set("esp_style", "outlines")
+end
 
 local function group(id, children)
     return { setting_id = id, type = "group", sub_widgets = children }
@@ -62,12 +66,32 @@ end
 local esp_style = {
     setting_id = "esp_style",
     type = "dropdown",
-    default_value = "emperor_vision",
+    default_value = "outlines",
     options = {
-        { text = "esp_emperor_vision", value = "emperor_vision" },
+        { text = "esp_outlines", value = "outlines" },
         { text = "esp_basic_boxes", value = "basic_boxes" },
     },
 }
+if outline_widgets then
+    table.insert(esp_style.options, { text = "esp_emperor_vision", value = "emperor_vision" })
+end
+
+local colors = {}
+for _, color in ipairs(outline_config.palette) do
+    table.insert(colors, { text = "outlines_color_" .. color.id, value = color.id })
+end
+local outline_settings = {
+    { setting_id = "outlines_range", type = "numeric", range = { 5, 120 }, default_value = outline_config.default_range },
+    { setting_id = "outlines_through_cover", type = "checkbox", default_value = false },
+}
+for _, category in ipairs(outline_config.categories) do
+    local id = "outlines_" .. category.id
+    table.insert(outline_settings, group(id, {
+        { setting_id = id .. "_enabled", type = "checkbox", default_value = category.enabled },
+        { setting_id = id .. "_color", type = "dropdown", options = colors, default_value = category.color },
+    }))
+end
+
 table.insert(gambits, 1, { setting_id = "enable_gambits", type = "checkbox", default_value = true })
 
 local widgets = {
@@ -78,6 +102,7 @@ local widgets = {
     }),
     page("gambits_options", gambits),
     page("gambits_profiles", profiles),
+    page("native_outline_options", outline_settings),
 }
 
 if outline_widgets then

@@ -3,6 +3,8 @@ local path = "supersyrum/scripts/mods/supersyrum/"
 
 mod:io_dofile(path .. "esp")
 mod:io_dofile(path .. "gambits")
+local native_outlines = mod:io_dofile(path .. "outlines")
+mod.update = native_outlines.update
 
 local gambits_changed = mod.on_setting_changed
 local gambits_reset = mod.on_settings_reset
@@ -10,18 +12,18 @@ local gambits_disabled = mod.on_disabled
 
 local integration, renderer
 local function sync_outline(mod_enabled)
-    if not renderer then
-        return
+    local style = mod_enabled and mod:get("enable_esp") and mod:get("esp_style")
+    local use_external = renderer ~= nil and style == "emperor_vision"
+    local use_native = style == "outlines" or (style == "emperor_vision" and not renderer)
+
+    if renderer and renderer.enabled and not use_external then
+        renderer.on_disabled()
     end
-    local show = mod_enabled and mod:get("enable_esp") == true and mod:get("esp_style") == "emperor_vision"
-    if show ~= renderer.enabled then
-        if show then
-            renderer.on_enabled()
-        else
-            renderer.on_disabled()
-        end
+    native_outlines.set_enabled(use_native)
+    if use_external and not renderer.enabled then
+        renderer.on_enabled()
     end
-    mod.outlines_active = renderer.enabled
+    mod.outlines_active = use_native or use_external
 end
 
 mod.on_all_mods_loaded = function()
@@ -48,6 +50,8 @@ mod.on_setting_changed = function(id)
         if renderer.enabled then
             renderer.on_setting_changed(id:sub(#integration.settings_prefix + 1))
         end
+    elseif id and id:sub(1, 9) == "outlines_" then
+        native_outlines.refresh()
     else
         gambits_changed(id)
     end

@@ -1,5 +1,6 @@
 local host = get_mod("supersyrum")
 local source_path = "emperor_vision/scripts/mods/emperor_vision/"
+local bundled_path = "supersyrum/vendor/emperor_vision/"
 local config_path = source_path .. "emperor_vision_config"
 local settings_prefix = "emperor_vision_"
 local loader = Mods and Mods.lua
@@ -7,15 +8,32 @@ if not loader or get_mod("emperor_vision") then
     return
 end
 
-local scripts = {}
-for _, name in ipairs({ "emperor_vision", "emperor_vision_data", "emperor_vision_config", "emperor_vision_localization" }) do
-    local path = source_path .. name
-    local file = loader.io.open("../mods/" .. path .. ".lua", "r")
-    if not file then
-        return
+local function read_scripts(directory)
+    local sources = {}
+    for _, name in ipairs({ "emperor_vision", "emperor_vision_data", "emperor_vision_config", "emperor_vision_localization" }) do
+        local filename = "../mods/" .. directory .. name .. ".lua"
+        local file = loader.io.open(filename, "r")
+        if not file then
+            return
+        end
+        local contents = file:read("*all")
+        file:close()
+        if not contents then
+            return
+        end
+        sources[source_path .. name] = { contents = contents, filename = filename }
     end
-    scripts[path] = file:read("*all")
-    file:close()
+    return sources
+end
+
+local directory = bundled_path
+local scripts = read_scripts(directory)
+if not scripts then
+    directory = source_path
+    scripts = read_scripts(directory)
+end
+if not scripts then
+    return
 end
 
 local renderer = { enabled = false }
@@ -37,7 +55,7 @@ function renderer:io_dofile(path)
         return config
     end
     local source = assert(scripts[path], "Unexpected Emperor Vision script: " .. path)
-    local chunk = assert(loader.loadstring(source, "@../mods/" .. path .. ".lua"))
+    local chunk = assert(loader.loadstring(source.contents, "@" .. source.filename))
     setfenv(chunk, env)
     local result = chunk()
     if path == config_path then
@@ -113,6 +131,7 @@ end
 
 local function load_renderer()
     renderer:io_dofile(source_path .. "emperor_vision")
+    host:info("Loaded Emperor Vision from mods/%s", directory)
 
     if on_outline_extension_added then
         local enable = renderer.on_enabled

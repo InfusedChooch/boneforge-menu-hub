@@ -8,7 +8,7 @@ Boneforge's workspace for PC game mods and modding tools. Game projects live und
 | Monster Hunter Wilds | [Boneforge Wilds](games/monster-hunter-wilds/) | [Public Lua menu 0.1.0](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-public-v0.1.0) · [Native plug-in preview 0.0.23](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/wilds-native-v0.0.23) |
 | No Man's Sky | [Open Skies](games/no-mans-sky/) | [Open Skies 1.0.6 for NMS 7.15.1](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/open-skies-v1.0.6) |
 | Deep Rock Galactic | [Boneforge DRG](games/DRG/) and [feature list](games/DRG/FEATURES.md) | [Build the standalone Windows HUD](games/DRG/#build-and-use-the-profile-editor) |
-| Warhammer 40,000: Darktide | [SuperSyrum and Boneforge Observer](games/darktide/) | [Install from source](games/darktide/#installation) |
+| Warhammer 40,000: Darktide | [SuperSyrum and Boneforge Observer](games/darktide/) | [SuperSyrum 1.1.0 ZIP](https://github.com/InfusedChooch/boneforge-menu-hub/releases/tag/supersyrum-v1.1.0) |
 | Warhammer: Vermintide 2 | [Game script reference](games/vermintide-2/) | [Initialize the submodule](games/vermintide-2/#get-the-reference) |
 
 ## Menu starters

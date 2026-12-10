@@ -1,6 +1,8 @@
 local test_outlines = {}
+local bundled_dir = "supersyrum/vendor/emperor_vision/"
+local standalone_dir = "emperor_vision/scripts/mods/emperor_vision/"
 
-local function load_supersyrum(legacy, saved, disabled, outline_files)
+local function load_supersyrum(legacy, saved, disabled, outline_sources, expected_directory)
     local strings, env
     local hooks, player_calls = {}, 0
     local player
@@ -15,6 +17,7 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
         io_dofile = function(_, path) return setfenv(assert(loadfile(path .. ".lua")), env)() end,
         original_require = function() return {} end,
         command = function() end,
+        info = function(self, _, directory) self.outline_directory = directory end,
     }
 
     local function record_hook(_, class, method, callback)
@@ -52,10 +55,12 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
             assert(key == "mods_settings")
             return legacy
         end },
-        Mods = outline_files and { lua = {
+        Mods = { lua = {
             loadstring = loadstring,
             io = { open = function(path)
-                local source = outline_files[path:match("([^/]+)%.lua$")]
+                local directory, name = path:match("^%.%./mods/(.*/)([^/]+)%.lua$")
+                local files = outline_sources and outline_sources[directory]
+                local source = files and files[name]
                 if source then
                     return { read = function() return source end, close = function() end }
                 end
@@ -84,8 +89,8 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
             local data = mod:io_dofile(paths.mod_data)
             assert(data.name == "SuperSyrum" and data.is_togglable)
             local widgets = data.options.widgets
-            local pages = { "esp_options", "gambits_options", "gambits_profiles" }
-            if outline_files then
+            local pages = { "esp_options", "gambits_options", "gambits_profiles", "native_outline_options" }
+            if expected_directory then
                 for _, id in ipairs({ "outline_options", "outline_bosses", "outline_elites", "outline_specials", "outline_other" }) do
                     table.insert(pages, id)
                 end
@@ -96,13 +101,16 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
             end
             assert(widgets[1].sub_widgets[1].setting_id == "enable_esp")
             assert(widgets[1].sub_widgets[3].setting_id == "basic_box_options")
+            local styles = widgets[1].sub_widgets[2].options
+            assert(#styles == (expected_directory and 3 or 2) and styles[1].value == "outlines")
+            assert(widgets[4].sub_widgets[1].setting_id == "outlines_range")
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
             assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
             assert(#widgets[3].sub_widgets == 8 and widgets[3].sub_widgets[1].setting_id == "priority_targets")
-            if outline_files then
+            if expected_directory then
                 for i, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
-                    local widget = widgets[4 + i].sub_widgets[1]
+                    local widget = widgets[5 + i].sub_widgets[1]
                     assert(widget.setting_id == "emperor_vision_" .. breed .. "_group" and widget.tab == nil)
                 end
             end
@@ -114,13 +122,16 @@ local function load_supersyrum(legacy, saved, disabled, outline_files)
     setfenv(assert(loadfile("supersyrum/supersyrum.mod")), env)().run()
     assert(registered)
     mod.on_all_mods_loaded()
+    assert(mod.outline_directory == expected_directory, "Emperor Vision should load from the expected directory")
 
-    return mod, hooks, function() return player_calls end, function(value) player = value end
+    return mod, hooks, function() return player_calls end, function(value) player = value end, env
 end
 
 local fresh = {}
 local mod, hooks, calls = load_supersyrum({}, fresh, {})
 assert(fresh.enable_esp == true and fresh.enable_gambits == true)
+assert(fresh.esp_style == "outlines" and mod.outlines_active)
+mod:set("esp_style", "basic_boxes", true)
 assert(mod.toggle_aim and mod.toggle_triggerbot and mod.toggle_boss_lock)
 local esp = assert(hooks["HudElementCrosshair.update"])
 local gambits = assert(hooks["PlayerUnitFirstPersonExtension.fixed_update"])
@@ -216,10 +227,10 @@ local outline_files = {
         end
     ]],
 }
-local outline_settings = {}
+local outline_settings = { esp_style = "emperor_vision" }
 local inherited_outline = { emperor_vision = { color = 65, special_enabled = false } }
 local integrated, integrated_hooks, integrated_calls, set_player =
-    load_supersyrum(inherited_outline, outline_settings, {}, outline_files)
+    load_supersyrum(inherited_outline, outline_settings, {}, { [bundled_dir] = outline_files }, bundled_dir)
 local draw_boxes = integrated_hooks["HudElementCrosshair.update"]
 local add_extension = integrated_hooks["OutlineSystem.on_add_extension"]
 local outline_system = { _unit_extension_data = {
@@ -277,5 +288,108 @@ integrated.toggle_emperor_vision()
 assert(not integrated.outlines_active and not outline_settings.enable_esp)
 integrated.on_unload()
 
+local standalone = { [standalone_dir] = outline_files }
+assert(load_supersyrum({}, { esp_style = "emperor_vision" }, {}, standalone, standalone_dir).outlines_active)
+
+local incomplete = { emperor_vision = [[error("Incomplete renderer must never be executed")]] }
+local migrated = { esp_style = "emperor_vision" }
+assert(load_supersyrum({}, migrated, {}, { [bundled_dir] = incomplete }).outlines_active)
+assert(migrated.esp_style == "outlines")
+standalone[bundled_dir] = incomplete
+assert(load_supersyrum({}, {}, {}, standalone, standalone_dir).outlines_active)
+standalone[bundled_dir] = outline_files
+assert(load_supersyrum({}, {}, {}, standalone, bundled_dir).outlines_active)
+
+local native, _, _, set_local_player, game = load_supersyrum({}, {}, {})
+game.Managers.player.local_player_safe = function()
+    error("The new renderer must wait for world systems before looking up the local player")
+end
+native.update(0.2)
+game.Managers.player.local_player_safe = game.Managers.player.local_player
+local friendly_side, enemy_side = {}, {}
+friendly_side.enemy_sides_lookup = { [enemy_side] = true }
+local sides = { player = friendly_side }
+local outline_templates = {}
+local units, positions, breeds = {}, { player = 0 }, {}
+local stock_ping = "smart_tagged_enemy"
+local adds = 0
+local system = {
+    _unit_extension_data = units,
+    has_outline = function(_, unit, slot)
+        for _, name in ipairs(units[unit].outlines) do
+            if name == slot then return true end
+        end
+        return false
+    end,
+    add_outline = function(self, unit, slot)
+        assert(not self:has_outline(unit, slot), "Duplicate outline stack")
+        assert(outline_templates[slot].priority > 4)
+        table.insert(units[unit].outlines, slot)
+        adds = adds + 1
+    end,
+    remove_outline = function(_, unit, slot)
+        assert(slot ~= stock_ping, "SuperSyrum must preserve the game's pings")
+        local outlines = units[unit].outlines
+        for index, name in ipairs(outlines) do
+            if name == slot then
+                table.remove(outlines, index)
+                return
+            end
+        end
+    end,
+}
+local function minion(unit, side, position, tags)
+    sides[unit], positions[unit], breeds[unit] = side, position, { tags = tags }
+    game.HEALTH_ALIVE[unit] = true
+    units[unit] = { name = "MinionOutlineExtension", outlines = {}, settings = outline_templates }
+end
+minion("elite", enemy_side, 8, { elite = true })
+minion("far_elite", enemy_side, 90, { elite = true })
+minion("ally", friendly_side, 7, { elite = true })
+minion("regular", enemy_side, 6, {})
+minion("specialist", enemy_side, 5, { special = true })
+units.specialist.outlines[1] = stock_ping
+game.Managers.state = { extension = { system = function(_, name)
+    if name == "outline_system" then return system end
+    if name == "side_system" then return { side_by_unit = sides } end
+end } }
+game.Unit.world_position = function(unit) return positions[unit] end
+game.Vector3.length_squared = function(vector) return vector * vector end
+game.ScriptUnit.has_extension = function(unit) return { breed = function() return breeds[unit] end } end
+set_local_player({ player_unit = "player" })
+
+local amber = "supersyrum_outline_amber"
+native.update(0.2)
+assert(system:has_outline("elite", amber) and adds == 1, "Only the living nearby hostile elite should be outlined")
+assert(system:has_outline("specialist", stock_ping))
+native.update(0.2)
+assert(adds == 1)
+
+native:set("esp_style", "basic_boxes", true)
+assert(not system:has_outline("elite", amber))
+native:set("esp_style", "outlines", true)
+native.update(0.01)
+assert(system:has_outline("elite", amber), "Switching back should outline enemies already present")
+
+native:set("outlines_elite_color", "red", true)
+native:set("outlines_through_cover", true, true)
+native.update(0.01)
+local red_cover = "supersyrum_outline_red_cover"
+assert(system:has_outline("elite", red_cover) and not system:has_outline("elite", amber))
+assert(outline_templates[red_cover].material_layers[2] == "minion_outline_reversed_depth")
+game.HEALTH_ALIVE.elite = false
+assert(not outline_templates[red_cover].visibility_check("elite"))
+native.update(0.2)
+assert(not system:has_outline("elite", red_cover))
+
+native:set("outlines_regular_enabled", true, true)
+native.update(0.01)
+assert(system:has_outline("regular", "supersyrum_outline_white_cover"))
+native:set("enable_esp", false, true)
+assert(#units.regular.outlines == 0 and system:has_outline("specialist", stock_ping))
+assert(native:get("enable_gambits"))
+
 print("PASS SuperSyrum registration, feature toggles, and settings migration")
-print("PASS Emperor Vision activation, Basic Boxes fallback, and independent Gambits toggle")
+print("PASS Emperor Vision activation, Basic Boxes switching, and independent Gambits toggle")
+print("PASS embedded Emperor Vision, standalone compatibility, and incomplete-copy fallback")
+print("PASS native outlines without Emperor Vision, including range, side checks, switches, and stock pings")

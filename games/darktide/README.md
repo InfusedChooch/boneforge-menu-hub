@@ -4,7 +4,7 @@ This folder contains two Darktide Mod Framework (DMF) mods, SuperSyrum and Bonef
 
 ### SuperSyrum
 
-SuperSyrum combines ESP, Gambits, and optional Emperor Vision outlines under one Mod Options entry. See the [SuperSyrum README](supersyrum/README.md) for installation, upgrading, and testing.
+SuperSyrum combines built-in enemy outlines, Basic Boxes, and Gambits under one Mod Options entry. See the [SuperSyrum README](supersyrum/README.md) for installation, upgrading, and testing.
 
 The original [Lua ESP](darktide-lua-esp/) and [Gambits](darktide-lua-gambits/) folders preserve the imported source, manifests, and licenses for reference. Their authors and source revisions are listed in the [SuperSyrum credits](supersyrum/README.md#sources-and-credits).
 

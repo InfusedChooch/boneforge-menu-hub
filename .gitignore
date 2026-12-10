@@ -15,6 +15,7 @@
 # Install backups and release packages
 backups/
 *.zip
+/games/darktide/supersyrum/vendor/emperor_vision/
 !/tools/manifold-engine/Manifold-Engine-*-win-x64.zip
 /tools/manifold-engine/tables/
 /tables/
