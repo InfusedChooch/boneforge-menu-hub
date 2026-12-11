@@ -45,12 +45,14 @@ local last_aim_unit = nil
 local last_aim_zone = nil
 local last_aim_zone_blocked_frames = 0
 local ZONE_GRACE_FRAMES = 10
+--[=[ WIP: Silent Aim disabled.
 -- Silent aim state (single table to stay under Lua's 200-local limit).
 local quick_aim = {
     active = false,
     yaw    = 0,
     pitch  = 0,
 }
+]=]
 
 -- Debug flags and state. One table instead of N locals to stay under Lua's 200-local limit.
 -- Set the boolean fields to true to enable each debug mode.
@@ -287,7 +289,9 @@ local function refresh_settings()
     cached_settings.teammates_dead_smooth = mod:get("teammates_dead_smooth")
     cached_settings.priority_profile = mod:get("priority_profile")
     cached_settings.enable_spread_compensation = mod:get("enable_spread_compensation")
+    --[=[ WIP: Silent Aim disabled.
     cached_settings.enable_quick_aim = mod:get("enable_quick_aim")
+    ]=]
     cached_settings.enable_auto_guard = mod:get("enable_auto_guard")
     cached_settings.auto_guard_range = mod:get("auto_guard_range")
     cached_settings.auto_guard_heavy_only = mod:get("auto_guard_heavy_only")
@@ -1357,11 +1361,15 @@ local function can_see_aim_target(enemy_unit, player, shooting_pos, zones)
 end
 
 local function look_at_aim_target(enemy_unit, zone, player, shooting_pos, player_unit, smooth_alpha)
+    local aim_pos = get_aim_position(enemy_unit, zone)
+    if not aim_pos then return end
+    --[=[ WIP: Silent Aim disabled.
 local aim_pos = get_aim_position(enemy_unit, zone)
     if not aim_pos then
         quick_aim.active = false
         return
     end
+    ]=]
 
     local dir = Vector3_normalize(aim_pos - shooting_pos)
     local base_pitch = math_asin(dir.z)
@@ -1384,7 +1392,9 @@ local aim_pos = get_aim_position(enemy_unit, zone)
 
     local target_yaw   = base_yaw   - recoil_component.yaw_offset   - sway_component.offset_x
     local target_pitch = base_pitch - recoil_component.pitch_offset  - sway_component.offset_y
-    
+
+    --[=[ WIP: Silent Aim disabled.
+
     if cached_settings.enable_quick_aim then
         quick_aim.yaw    = target_yaw
         quick_aim.pitch  = target_pitch
@@ -1392,6 +1402,8 @@ local aim_pos = get_aim_position(enemy_unit, zone)
         return
     end
     quick_aim.active = false
+    ]=]
+
     if smooth_alpha and smooth_alpha < 1.0 then
         local fp_component = unit_data_ext:read_component("first_person")
         local cur_fwd = Quaternion_forward(fp_component.rotation)
@@ -1466,9 +1478,11 @@ local function set_aim_target(unit, zone)
     last_aim_zone = zone
     last_aim_zone_blocked_frames = 0
     has_target = unit ~= nil
+    --[=[ WIP: Silent Aim disabled.
     if not unit then
         quick_aim.active = false
     end
+    ]=]
 end
 
 local function auto_aim_priority_targets(player_unit)
@@ -1707,6 +1721,7 @@ local function is_reticle_on_enemy(active_class, behaviors)
     -- Raycasting from fp_component.rotation + sway is therefore the correct source of truth.
     -- Stripping camera_recoil first was wrong: during smooth aimbot transitions the pre-recoil
     -- raw orientation can point near the enemy even while the visual crosshair is way above it.
+    --[=[ WIP: Silent Aim disabled.
 local yaw, pitch
 if cached_settings.enable_quick_aim and quick_aim.active then
         local recoil = unit_data_ext:read_component("recoil")
@@ -1717,6 +1732,11 @@ if cached_settings.enable_quick_aim and quick_aim.active then
         yaw   = math_atan2(fp_fwd.y, fp_fwd.x) - HALF_PI
         pitch = math_asin(fp_fwd.z)
     end
+    ]=]
+    local fp_fwd = Quaternion_forward(first_person_component.rotation)
+    local yaw = math_atan2(fp_fwd.y, fp_fwd.x) - HALF_PI
+    local pitch = math_asin(fp_fwd.z)
+
     local compensate_spread = behaviors.triggerbot_use_raycast == "on_with_spread"
 
     -- Sway is always applied on top of fp_component.rotation before the bullet is cast.
@@ -1738,10 +1758,9 @@ if cached_settings.enable_quick_aim and quick_aim.active then
     local physics_world = World_physics_world(Application_main_world())
     local hits = PhysicsWorld_raycast(physics_world, shooting_pos, direction, max_distance,
         "all", "collision_filter", "filter_player_character_shooting_raycast")
+    local trace
     if cached_settings.show_raycast_lines then
-        local first_hit = hits and hits[1]
-        local endpoint = first_hit and first_hit[1] or shooting_pos + direction * max_distance
-        raycast_visuals.record("trigger", shooting_pos, endpoint)
+        trace = raycast_visuals.record("trigger", shooting_pos, shooting_pos + direction * max_distance)
     end
     if not hits or #hits == 0 then
         return false
@@ -1764,6 +1783,9 @@ if cached_settings.enable_quick_aim and quick_aim.active then
         local hit = hits[i]
         local actor = hit and hit[4]
         local result = classify_los_hit(actor, player.player_unit, nil, nil)
+        if trace and result ~= "skip" and hit[1] then
+            trace.endpoint:store(hit[1])
+        end
 
         if result == "blocked" then
             return false
@@ -1784,6 +1806,11 @@ if cached_settings.enable_quick_aim and quick_aim.active then
             end
             if not is_valid_enemy_unit(hit_unit, breed) then
                 return false
+            end
+            if trace then
+                -- The trace marks physical contact even when the fire rules reject it.
+                trace.hit_enemy = true
+                trace = nil
             end
             if behaviors.triggerbot_respect_priority and get_breed_priority(breed.name, hit_unit, active_class) <= 0 then
                 return false
@@ -2993,6 +3020,7 @@ end
 
 mod:hook("InputService", "_get", _get)
 mod:hook("InputService", "_get_simulate", _get_simulate)
+--[=[ WIP: Silent Aim disabled.
 mod:hook("PlayerUnitInputExtension", "get_orientation", function(func, self)
     local yaw, pitch, roll = func(self)
     if quick_aim.active and cached_settings.enable_gambits and cached_settings.enable_quick_aim then
@@ -3003,6 +3031,7 @@ mod:hook("PlayerUnitInputExtension", "get_orientation", function(func, self)
     end
     return yaw, pitch, roll
 end)
+]=]
 
 mod:hook_safe(Block, "player_blocked_attack", function(target_unit, attacking_unit, hit_world_position, block_broken, weapon_template, attack_type, block_cost, is_perfect_block)
     if not debug_vars.guard then return end

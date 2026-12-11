@@ -173,9 +173,9 @@ local loc = {
         de = "Raycast-Linien anzeigen"
     },
     show_raycast_lines_description = {
-        en = "Show recent aim-assist rays in cyan and triggerbot rays in orange.",
-        ru = "Луч автоприцеливания показан голубым, луч триггербота — оранжевым.",
-        de = "Zeigt die letzten Strahlen der Zielhilfe in Cyan und des Triggerbots in Orange an."
+        en = "Show aim-assist rays in cyan. The triggerbot ray is green on enemy contact and red on a miss or obstruction.",
+        ru = "Луч автоприцеливания голубой. Луч триггербота зелёный при попадании во врага и красный при промахе или препятствии.",
+        de = "Strahlen der Zielhilfe sind cyan. Der Triggerbot-Strahl ist bei einem Gegnertreffer grün und bei einem Fehlschuss oder Hindernis rot."
     },
     triggerbot_settings = {
         en = "Triggerbot Settings",
@@ -252,6 +252,7 @@ local loc = {
         ru = "Компенсирует прогнозируемый разброс при автоприцеливании. Для триггербота выберите Прицел + разброс отдельно.",
         de = "Gleicht die vorhergesagte Streuung bei aktiver Zielhilfe aus. Wähle Fadenkreuz + Streuung separat für den Triggerbot."
     },
+    --[=[ WIP: Silent Aim disabled.
     enable_quick_aim = {
         en = "Enable Quick Aim",
         ru = "Включить тихий аим",
@@ -262,6 +263,7 @@ local loc = {
         ru = "Подменяет направление выстрела в сторону цели без резкого поворота камеры.",
         de = "Lenkt die Schussrichtung auf das Ziel, ohne die Kamera sichtbar zu bewegen."
     },
+    ]=]
     wait_for_crits = {
         en = "Wait for Surgical Crits",
         ru = "Ждать критов (Хирург)",

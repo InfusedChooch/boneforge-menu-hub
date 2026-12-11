@@ -1,6 +1,7 @@
 local mod = get_mod("supersyrum")
 local path = "supersyrum/scripts/mods/supersyrum/"
 
+local function unavailable() end
 
 mod:io_dofile(path .. "esp")
 if mod:io_dofile(path .. "gambits") == false then

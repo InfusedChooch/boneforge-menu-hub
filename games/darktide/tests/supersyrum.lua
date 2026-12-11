@@ -126,6 +126,7 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
                 end
             end
             apply_defaults(widgets)
+            assert(not visited.enable_quick_aim, "The WIP option must stay out of Mod Options")
             mod:io_dofile(paths.mod_script)
         end,
     }, { __index = _G })
@@ -144,6 +145,7 @@ local fresh = {}
 local mod, hooks, calls = load_supersyrum({}, fresh, {})
 assert(fresh.enable_esp == true and fresh.enable_gambits == true)
 assert(fresh.esp_style == "outlines" and mod.outlines_active)
+assert(not hooks["PlayerUnitInputExtension.get_orientation"], "The WIP orientation override must stay disabled")
 mod:set("esp_style", "basic_boxes", true)
 assert(mod.toggle_aim and mod.toggle_triggerbot and mod.toggle_boss_lock)
 local esp = assert(hooks["HudElementCrosshair.update"])
@@ -456,7 +458,7 @@ do
     }, { __call = function(_, ...) return vec(...) end })
 
     local entities = { first = true, second = true }
-    local positions = { player = vec(0, 0, 0), first = vec(-25, 40, 0), second = vec(-4.5, 99, 0), muzzle = vec(30, 4, 3) }
+    local positions = { player = vec(0, 0, 0), first = vec(-25, 40, 0), second = vec(-4.5, 99, 0) }
     local health = { first = 100, second = 100 }
     local breed = {
         name = "renegade_sniper", display_name = "sniper", tags = { special = true },
@@ -469,26 +471,12 @@ do
         recoil = { yaw_offset = 0, pitch_offset = 0 },
         sway = { offset_x = 0, offset_y = 0 },
     }
-    local muzzle_available = true
     local function extension(unit, system)
         if system == "unit_data_system" then
             if unit == "player" then
                 return { read_component = function(_, name) return components[name] end }
             end
             return unit_data
-        elseif unit == "player" and system == "visual_loadout_system" then
-            return {
-                currently_wielded_slot = function() return components.inventory.wielded_slot end,
-                source_fx_for_slot = function(_, slot)
-                    assert(slot == "slot_secondary")
-                    return muzzle_available and { _muzzle = "weapon_muzzle" } or nil
-                end,
-            }
-        elseif unit == "player" and system == "fx_system" then
-            return { vfx_spawner_unit_and_node = function(_, source)
-                assert(source == "weapon_muzzle")
-                return "muzzle", 1
-            end }
         elseif system == "health_system" and health[unit] then
             return {
                 is_alive = function() return health[unit] > 0 end,
@@ -508,6 +496,10 @@ do
         profile = function() return { archetype = { name = "dauntless" } } end,
     }
     local ray_hits, raycasts, now = nil, 0, 0
+    local function normal_projection(p)
+        return vec(p.x, p.y + p.z * 10, 1), 1
+    end
+    local project = normal_projection
     local game_api = {
         modules = {
             ["scripts/utilities/breed"] = {
@@ -535,7 +527,12 @@ do
             ScriptUnit = { has_extension = extension, extension = extension },
             POSITION_LOOKUP = positions,
             Vector3 = vector3,
-            Vector3Box = function(v) return { unbox = function() return v end } end,
+            Vector3Box = function(v)
+                return {
+                    unbox = function() return v end,
+                    store = function(_, position) v = position end,
+                }
+            end,
             Vector2 = vec,
             Quaternion = { forward = function(rotation) return rotation end },
             Application = { user_setting = function() return {} end, main_world = function() return {} end },
@@ -546,14 +543,15 @@ do
             Camera = {
                 world_position = function() return vec(0, 0, 0) end,
                 world_rotation = function() return vec(0, 1, 0) end,
-                world_to_screen = function(_, p) return vec(p.x, p.y + p.z * 10, 1), 1 end,
+                near_range = function() return 0.05 end,
+                world_to_screen = function(_, p) return project(p) end,
             },
             RESOLUTION_LOOKUP = { width = 100, height = 100 },
             Color = function(...) return { ... } end,
             Localize = function(name) localized = localized + 1 return name end,
             Gui = {
                 rect = function(_, p, size, color) rects[#rects + 1] = { p = p, size = size, color = color } end,
-                triangle = function(_, a, b, c) triangles[#triangles + 1] = { a, b, c } end,
+                triangle = function(_, a, b, c, _, color) triangles[#triangles + 1] = { a, b, c, color = color } end,
             },
             Gui2 = {
                 slug_text_max_extents = function(_, _, _, _, options)
@@ -623,7 +621,7 @@ do
     tested_mod:set("triggerbot_use_raycast", "on", true)
     tested_mod:set("triggerbot_weakspot_only", true, true)
     tested_mod:set("triggerbot_respect_priority", true, true)
-    local head = { [4] = { unit = "second", zone = "head" } }
+    local head = { [1] = vec(60, 70, 0), [4] = { unit = "second", zone = "head" } }
     local torso = { [1] = vec(40, 50, 0), [4] = { unit = "second", zone = "torso" } }
     assert(not shoots(), "An empty ray should leave fire control with the player")
     ray_hits = { { [4] = {} }, head }
@@ -653,7 +651,7 @@ do
     assert(not shoots(), "Ray visualization must preserve the fire decision")
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 1 and raycasts == before + 1, "Draw the trigger ray with ESP off, using only the existing cast")
-    assert(#triangles == 2, "The orange trace should draw exactly one straight segment")
+    assert(#triangles == 2, "The trace should draw exactly one straight segment")
     for _, triangle in ipairs(triangles) do
         local a, b, c = unpack(triangle)
         local area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
@@ -664,23 +662,51 @@ do
         return (start_edge[1] + start_edge[2]) * 0.5, (finish_edge[2] + finish_edge[3]) * 0.5
     end
     local start, finish = trace_endpoints()
-    assert(start.x == 30 and start.z == 34, "The line should start at the projected muzzle")
-    assert(finish.x == 40 and finish.z == 50, "The raycast endpoint should be preserved")
-    muzzle_available = false
+    assert(start.x == 0 and start.z == 10, "The line should start at the projected cast origin")
+    assert(finish.x == 40 and finish.z == 50, "The trace should stop at the first physical enemy contact")
+    assert(rects[1].color[3] == 255 and triangles[1].color[3] == 255,
+        "Physical enemy contact should be green even when the fire rules reject it")
+    now = 0.06
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 2, "The trace should remain visible briefly after its last cast")
     now = 0.2
     draw({}, 0, 0, { gui = {} })
-    assert(#rects == 2, "The orange trace should remain visible briefly after the last frame that cast it")
-    start = trace_endpoints()
-    assert(start.x > 50 and start.z < 50, "Missing muzzle should use the HUD anchor")
-    now = 1
-    draw({}, 0, 0, { gui = {} })
     assert(#rects == 2, "Old ray traces should expire")
+
+    local ignored = { [1] = vec(8, 20, 0), [4] = { unit = "player" } }
+    local wall = { [1] = vec(27, 38, 0), [4] = {} }
+    ray_hits = { ignored, wall, head }
+    assert(not shoots(), "The obstruction must still block automatic fire")
+    draw({}, 0, 0, { gui = {} })
+    _, finish = trace_endpoints()
+    assert(finish.x == 27 and finish.z == 38 and rects[3].color[2] == 255 and rects[3].color[3] == 64,
+        "A red trace should stop at the wall and ignore the player collider")
+
+    local projected_points = {}
+    project = function(p)
+        projected_points[#projected_points + 1] = p
+        return vec(50, 50, 1), p.y
+    end
+    ray_hits = nil
+    rects, triangles = {}, {}
+    before = raycasts
+    assert(not shoots())
+    draw({}, 0, 0, { gui = {} })
+    assert(raycasts == before + 1 and #triangles == 0 and #rects == 1,
+        "A head-on miss should show only a dot and use the existing cast")
+    assert(rects[1].color[2] == 255 and rects[1].color[3] == 64)
+    local clipped_start = projected_points[3]
+    assert(math.abs(clipped_start.y - 0.051) < 0.000001 and clipped_start.x == 0 and clipped_start.z == 1,
+        "Near-plane clipping must keep the visible start on the original ray")
+    project = normal_projection
+
     tested_mod:set("show_raycast_lines", false, true)
     shoots()
     draw({}, 0, 0, { gui = {} })
-    assert(#rects == 2, "Disabling the overlay should hide ray traces immediately")
-    print("PASS Gambits ray visualization, expiry, and independent ESP toggle")
+    assert(#rects == 1, "Disabling the overlay should hide ray traces immediately")
+    print("PASS raycast alignment, hit and miss colors, expiry, and independent ESP toggle")
 
+    ray_hits = { torso, head }
     tested_mod:set("priority_profile", "auto", true)
     tested_mod:set("dauntless_wait_for_crits", false, true)
     tested_mod:set("dauntless_target_snipers", 0, true)
@@ -699,8 +725,8 @@ do
     ray_hits = { { [1] = vec(40, 50, 0), [4] = {} } }
     assert(not shoots(), "The aim trace alone should not satisfy the triggerbot ray")
     draw({}, 0, 0, { gui = {} })
-    assert(#rects == 2 and rects[1].color[2] == 52 and rects[2].color[2] == 255,
-        "The HUD should draw cyan aim and orange trigger traces together")
+    assert(#rects == 2 and rects[1].color[2] == 52 and rects[2].color[2] == 255 and rects[2].color[3] == 64,
+        "The HUD should draw cyan aim and red trigger traces together")
 end
 
 print("PASS SuperSyrum registration, feature toggles, and settings migration")
