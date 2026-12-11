@@ -602,13 +602,6 @@ local function is_in_fov(enemy_unit, camera_pos, camera_forward, min_dot)
     return Vector3_dot(camera_forward, Vector3_normalize(head_pos - camera_pos)) >= min_dot
 end
 
-local PI_2 = math.pi * 2
-local SPREAD_DEFAULT_MIN_RATIO = 0.25
-local SPREAD_DEFAULT_RANDOM_RATIO = 0.75
-local SPREAD_DEFAULT_FIRST_SHOT_MIN_RATIO = 0.25
-local SPREAD_DEFAULT_FIRST_SHOT_RANDOM_RATIO = 0.4
-local SPREAD_DEFAULT_MAX_YAW_DELTA = 2
-local SPREAD_DEFAULT_MAX_PITCH_DELTA = 3
 
 -- Deterministically predict the spread offset that randomized_spread will apply
 -- on the next shot.  Reads component data directly via read_component to avoid
@@ -616,6 +609,14 @@ local SPREAD_DEFAULT_MAX_PITCH_DELTA = 3
 -- Returns the offset quaternion (pitch_rot * yaw_rot), or nil when no spread
 -- template is active.
 local function predict_spread_offset(player_unit)
+    local PI_2 = math.pi * 2
+    local SPREAD_DEFAULT_MIN_RATIO = 0.25
+    local SPREAD_DEFAULT_RANDOM_RATIO = 0.75
+    local SPREAD_DEFAULT_FIRST_SHOT_MIN_RATIO = 0.25
+    local SPREAD_DEFAULT_FIRST_SHOT_RANDOM_RATIO = 0.4
+    local SPREAD_DEFAULT_MAX_YAW_DELTA = 2
+    local SPREAD_DEFAULT_MAX_PITCH_DELTA = 3
+    
     local weapon_ext = ScriptUnit_has_extension(player_unit, "weapon_system")
     if not weapon_ext then
         return nil

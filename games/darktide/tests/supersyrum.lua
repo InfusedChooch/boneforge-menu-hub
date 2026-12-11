@@ -18,7 +18,12 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
         end,
         is_enabled = function() return true end,
         localize = function(_, id, ...) return string.format(assert(strings[id].en), ...) end,
-        io_dofile = function(_, path) return setfenv(assert(loadfile(path .. ".lua")), env)() end,
+        io_dofile = function(_, path)
+            if game_api and game_api.fail_gambits and path == "supersyrum/scripts/mods/supersyrum/gambits" then
+                return false
+            end
+            return setfenv(assert(loadfile(path .. ".lua")), env)()
+        end,
         original_require = function(_, path) return game_api and game_api.modules[path] or {} end,
         command = function() end,
     }
@@ -164,6 +169,24 @@ esp()
 assert(calls() == 3)
 gambits()
 assert(calls() == 4)
+
+local failed_gambits, visual_hooks, visual_calls = load_supersyrum({}, {}, {}, {
+    fail_gambits = true, modules = {}, globals = {},
+})
+assert(failed_gambits.outlines_active)
+failed_gambits:set("esp_style", "basic_boxes", true)
+visual_hooks["HudElementCrosshair.update"]()
+assert(visual_calls() == 1, "Basic Boxes must still run when Gambits fails to load")
+failed_gambits.toggle_aim(true)
+failed_gambits.toggle_boss_lock(true)
+failed_gambits.toggle_triggerbot(true)
+failed_gambits:set("enable_gambits", false, true)
+failed_gambits.on_settings_reset()
+failed_gambits:set("esp_style", "outlines", true)
+assert(failed_gambits.outlines_active)
+failed_gambits.on_disabled()
+assert(not failed_gambits.outlines_active)
+print("PASS Basic Boxes, Outlines, and menu callbacks after a Gambits load failure")
 
 local legacy = {
     espenis = { draw_box = false, elite_color_mode = "orange_red" },

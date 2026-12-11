@@ -1,14 +1,21 @@
 local mod = get_mod("supersyrum")
 local path = "supersyrum/scripts/mods/supersyrum/"
 
+
 mod:io_dofile(path .. "esp")
-mod:io_dofile(path .. "gambits")
+if mod:io_dofile(path .. "gambits") == false then
+    -- DMF reports the load error. Keep the HUD and registered keybinds callable.
+    mod.draw_gambits_rays = unavailable
+    mod.toggle_aim = unavailable
+    mod.toggle_boss_lock = unavailable
+    mod.toggle_triggerbot = unavailable
+end
 local native_outlines = mod:io_dofile(path .. "outlines")
 mod.update = native_outlines.update
 
-local gambits_changed = mod.on_setting_changed
-local gambits_reset = mod.on_settings_reset
-local gambits_disabled = mod.on_disabled
+local gambits_changed = mod.on_setting_changed or unavailable
+local gambits_reset = mod.on_settings_reset or unavailable
+local gambits_disabled = mod.on_disabled or unavailable
 
 local function sync_outline(mod_enabled)
     local style = mod_enabled and mod:get("enable_esp") and mod:get("esp_style")
