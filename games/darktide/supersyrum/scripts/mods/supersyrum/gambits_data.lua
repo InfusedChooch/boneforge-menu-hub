@@ -30,14 +30,27 @@ local teammates_dead_mode_options = {
     { text = "TeammatesDeadModeChangeFovSmooth", value = "change_fov_smooth" },
 }
 
+local raycast_setting_ids = {}
+local legacy_raycast_modes = {
+    on_with_recoil = "on",
+    on_with_targeting = "on",
+    on_with_recoil_and_spread = "on_with_spread",
+}
+
+local function migrate_raycast_modes(mod)
+    for _, id in ipairs(raycast_setting_ids) do
+        local mode = legacy_raycast_modes[mod:get(id)]
+        if mode then
+            mod:set(id, mode)
+        end
+    end
+end
+
 local function make_raycast_mode_options()
     return {
         { text = "RaycastModeOff",                value = "off"                      },
         { text = "RaycastModeOn",                 value = "on"                       },
-        { text = "RaycastModeOnWithRecoil",       value = "on_with_recoil"           },
         { text = "RaycastModeOnWithSpread",       value = "on_with_spread"           },
-        { text = "RaycastModeOnWithRecoilSpread", value = "on_with_recoil_and_spread"},
-        { text = "RaycastModeOnWithTargeting",    value = "on_with_targeting"        },
     }
 end
 
@@ -51,11 +64,14 @@ local profile_options = {
     { text = "ArbitratorClass",   value = "adamant" },
     { text = "BrokerClass",       value = "broker"  },
     { text = "SkitariiClass",     value = "cryptic" },
+    { text = "SistersNovitiateClass", value = "dauntless" },
 }
 
 local function make_target_widgets(prefix, d)
+    local raycast_id = prefix .. "triggerbot_use_raycast"
+    raycast_setting_ids[#raycast_setting_ids + 1] = raycast_id
     return {
-        { setting_id = prefix.."triggerbot_use_raycast", type = "dropdown", options = make_raycast_mode_options(), default_value = d.use_raycast, localize = true },
+        { setting_id = raycast_id, type = "dropdown", options = make_raycast_mode_options(), default_value = d.use_raycast, localize = true },
         { setting_id = prefix.."triggerbot_weakspot_only",    type = "checkbox", default_value = d.weakspot_only    },
         { setting_id = prefix.."triggerbot_respect_priority", type = "checkbox", default_value = d.respect_priority },
         { setting_id = prefix.."wait_for_crits",              type = "checkbox", default_value = d.wait_for_crits          },
@@ -67,6 +83,7 @@ local function make_target_widgets(prefix, d)
         { setting_id = prefix.."target_hounds",         type = "dropdown", options = priority_options, default_value = d.hounds         },
         { setting_id = prefix.."target_netgunners",     type = "dropdown", options = priority_options, default_value = d.netgunners     },
         { setting_id = prefix.."target_flamers",        type = "dropdown", options = priority_options, default_value = d.flamers        },
+        { setting_id = prefix.."target_spewers",        type = "dropdown", options = priority_options, default_value = d.flamers        },
         { setting_id = prefix.."target_snipers",        type = "dropdown", options = priority_options, default_value = d.snipers        },
         { setting_id = prefix.."target_bombers",        type = "dropdown", options = priority_options, default_value = d.bombers        },
         { setting_id = prefix.."target_poxwalkers",     type = "dropdown", options = priority_options, default_value = d.poxwalkers     },
@@ -98,6 +115,7 @@ local CLASS_DEFAULTS = {
 }
 
 return {
+    migrate_raycast_modes = migrate_raycast_modes,
     options = {
         widgets = {
             {
@@ -197,6 +215,11 @@ return {
                         default_value = true
                     },
                     {
+                        setting_id = "show_raycast_lines",
+                        type = "checkbox",
+                        default_value = false
+                    },
+                    {
                         setting_id = "triggerbot_keybind",
                         type = "keybind",
                         default_value = {"extra_2"},
@@ -274,6 +297,11 @@ return {
             setting_id = "cryptic_profile_targets",
             type = "group",
             sub_widgets = make_target_widgets("cryptic_", CLASS_DEFAULTS.cryptic)
+        },
+        {
+            setting_id = "dauntless_profile_targets",
+            type = "group",
+            sub_widgets = make_target_widgets("dauntless_", CLASS_DEFAULTS.veteran)
         },
     },
 }

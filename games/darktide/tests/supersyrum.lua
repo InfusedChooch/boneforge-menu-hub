@@ -2,7 +2,7 @@ local test_outlines = {}
 local bundled_dir = "supersyrum/vendor/emperor_vision/"
 local standalone_dir = "emperor_vision/scripts/mods/emperor_vision/"
 
-local function load_supersyrum(legacy, saved, disabled, outline_sources, expected_directory)
+local function load_supersyrum(legacy, saved, disabled, outline_sources, expected_directory, game_api)
     local strings, env
     local hooks, player_calls = {}, 0
     local player
@@ -15,7 +15,7 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
         is_enabled = function() return true end,
         localize = function(_, id) return assert(strings[id].en) end,
         io_dofile = function(_, path) return setfenv(assert(loadfile(path .. ".lua")), env)() end,
-        original_require = function() return {} end,
+        original_require = function(_, path) return game_api and game_api.modules[path] or {} end,
         command = function() end,
         info = function(self, _, directory) self.outline_directory = directory end,
     }
@@ -70,7 +70,7 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             player_calls = player_calls + 1
             return player
         end } },
-        require = function() return {} end,
+        require = function(path) return game_api and game_api.modules[path] or {} end,
         fassert = assert,
         get_mod = function(id)
             if id == "DMF" then
@@ -117,7 +117,16 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
             assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
-            assert(#widgets[3].sub_widgets == 8 and widgets[3].sub_widgets[1].setting_id == "priority_targets")
+            assert(#widgets[3].sub_widgets == 9 and widgets[3].sub_widgets[1].setting_id == "priority_targets")
+            assert(widgets[3].sub_widgets[9].setting_id == "dauntless_profile_targets")
+            for _, profile in ipairs(widgets[3].sub_widgets) do
+                local raycast = profile.sub_widgets[1]
+                assert(raycast.setting_id:match("triggerbot_use_raycast$"))
+                assert(#raycast.options == 3, "Every profile should offer three distinct raycast modes")
+                for i, mode in ipairs({ "off", "on", "on_with_spread" }) do
+                    assert(raycast.options[i].value == mode and strings[raycast.options[i].text].en)
+                end
+            end
             if expected_directory then
                 for i, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
                     local widget = widgets[5 + i].sub_widgets[1]
@@ -128,6 +137,9 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             mod:io_dofile(paths.mod_script)
         end,
     }, { __index = _G })
+    if game_api then
+        for name, value in pairs(game_api.globals) do env[name] = value end
+    end
     env._G = env
     setfenv(assert(loadfile("supersyrum/supersyrum.mod")), env)().run()
     assert(registered)
@@ -169,14 +181,19 @@ assert(calls() == 4)
 
 local legacy = {
     espenis = { draw_box = false, elite_color_mode = "orange_red" },
-    ["darktide-lua-gambits"] = { triggerbot_keybind = {}, veteran_target_hounds = 0, fov_angle = 42 },
+    ["darktide-lua-gambits"] = {
+        triggerbot_keybind = {}, veteran_target_hounds = 0, fov_angle = 42,
+        triggerbot_use_raycast = "on_with_targeting", veteran_triggerbot_use_raycast = "on_with_recoil",
+    },
 }
 local disabled = { ["darktide-lua-gambits"] = true }
-local upgradable = { fov_angle = 55 }
+local upgradable = { fov_angle = 55, zealot_triggerbot_use_raycast = "on_with_recoil_and_spread" }
 load_supersyrum(legacy, upgradable, disabled)
 assert(upgradable.enable_esp == true and upgradable.enable_gambits == false)
 assert(upgradable.draw_box == false and upgradable.elite_color_mode == "orange_red")
 assert(#upgradable.triggerbot_keybind == 0 and upgradable.veteran_target_hounds == 0 and upgradable.fov_angle == 55)
+assert(upgradable.triggerbot_use_raycast == "on" and upgradable.veteran_triggerbot_use_raycast == "on")
+assert(upgradable.zealot_triggerbot_use_raycast == "on_with_spread")
 
 upgradable.draw_box = true
 upgradable.enable_gambits = true
@@ -427,6 +444,232 @@ assert(system:has_outline("regular", "supersyrum_outline_white_cover"))
 native:set("enable_esp", false, true)
 assert(#units.regular.outlines == 0 and system:has_outline("specialist", stock_ping))
 assert(native:get("enable_gambits"))
+
+do
+    local vector_mt = {}
+    local function vec(x, y, z) return setmetatable({ x = x, y = y, z = z }, vector_mt) end
+    vector_mt.__add = function(a, b) return vec(a.x + b.x, a.y + b.y, a.z + b.z) end
+    vector_mt.__sub = function(a, b) return vec(a.x - b.x, a.y - b.y, a.z - b.z) end
+    vector_mt.__mul = function(a, scale) return vec(a.x * scale, a.y * scale, a.z * scale) end
+    local function dot(a, b) return a.x * b.x + a.y * b.y + a.z * b.z end
+    local function length(a) return math.sqrt(dot(a, a)) end
+    local vector3 = setmetatable({
+        dot = dot,
+        length = length,
+        normalize = function(a) local n = length(a) return vec(a.x / n, a.y / n, a.z / n) end,
+        to_elements = function(a) return a.x, a.y, a.z end,
+    }, { __call = function(_, ...) return vec(...) end })
+
+    local entities = { first = true, second = true }
+    local positions = { player = vec(0, 0, 0), first = vec(-25, 40, 0), second = vec(-4.5, 99, 0) }
+    local health = { first = 100, second = 100 }
+    local breed = {
+        name = "renegade_sniper", display_name = "sniper", tags = { special = true },
+        hit_zone_weakspot_types = { head = "weakspot" },
+    }
+    local unit_data = { breed = function() return breed end }
+    local components = {
+        inventory = { wielded_slot = "slot_secondary" },
+        first_person = { position = vec(0, 0, 1), rotation = vec(0, 1, 0) },
+        recoil = { yaw_offset = 0, pitch_offset = 0 },
+        sway = { offset_x = 0, offset_y = 0 },
+    }
+    local function extension(unit, system)
+        if system == "unit_data_system" then
+            if unit == "player" then
+                return { read_component = function(_, name) return components[name] end }
+            end
+            return unit_data
+        elseif system == "health_system" and health[unit] then
+            return {
+                is_alive = function() return health[unit] > 0 end,
+                current_health = function() return health[unit] end,
+                max_health = function() return 100 end,
+            }
+        end
+    end
+
+    local rects, labels, localized = {}, {}, 0
+    local aim_updates, teammate_alive, aim_held = 0, true, true
+    local teammate = { peer_id = function() return "peer" end, unit_is_alive = function() return teammate_alive end }
+    local player = {
+        player_unit = "player",
+        unit_is_alive = function() return true end,
+        set_orientation = function() aim_updates = aim_updates + 1 end,
+        profile = function() return { archetype = { name = "dauntless" } } end,
+    }
+    local ray_hits, raycasts, now = nil, 0, 0
+    local game_api = {
+        modules = {
+            ["scripts/utilities/breed"] = {
+                is_player = function() return false end,
+                unit_breed_or_nil = function() return breed end,
+            },
+            ["scripts/utilities/health"] = { is_ragdolled = function() return false end },
+            ["scripts/utilities/attack/hit_zone"] = {
+                get_name = function(_, actor) return actor.zone end,
+                hit_zone_names = { afro = "afro", shield = "shield", captain_void_shield = "captain_void_shield" },
+            },
+            ["scripts/settings/buff/buff_settings"] = { keywords = {} },
+            ["scripts/foundation/utilities/script_gui"] = { hud_line = function() end },
+            ["scripts/managers/ui/ui_fonts"] = { data_by_type = function() return { path = "test_font" } end },
+        },
+        globals = {
+            math = setmetatable({ clamp = function(x, lo, hi) return math.max(lo, math.min(x, hi)) end }, { __index = math }),
+            Unit = {
+                node = function() return "j_head" end,
+                world_position = function(unit, node)
+                    local p = positions[unit]
+                    return node == "j_head" and vec(p.x, p.y, p.z + 1.7) or p
+                end,
+            },
+            ScriptUnit = { has_extension = extension, extension = extension },
+            POSITION_LOOKUP = positions,
+            Vector3 = vector3,
+            Vector3Box = function(v) return { unbox = function() return v end } end,
+            Vector2 = vec,
+            Quaternion = { forward = function(rotation) return rotation end },
+            Application = { user_setting = function() return {} end, main_world = function() return {} end },
+            World = { physics_world = function() return {} end },
+            Actor = { unit = function(actor) return actor.unit end },
+            PhysicsWorld = { raycast = function() raycasts = raycasts + 1 return ray_hits end },
+            Mouse = { button_index = function() return 1 end, button = function() return aim_held and 1 or 0 end },
+            Camera = {
+                world_position = function() return vec(0, 0, 0) end,
+                world_rotation = function() return vec(0, 1, 0) end,
+                world_to_screen = function(_, p) return vec(p.x, p.y + p.z * 10, 1), 1 end,
+            },
+            RESOLUTION_LOOKUP = { width = 100, height = 100 },
+            Color = function(...) return { ... } end,
+            Localize = function(name) localized = localized + 1 return name end,
+            Gui = { rect = function(_, p, size, color) rects[#rects + 1] = { p = p, size = size, color = color } end },
+            Gui2 = {
+                slug_text_max_extents = function(_, _, _, _, options)
+                    assert(type(options) == "table")
+                    return vec(-1, -2, 0), vec(29, 8, 0)
+                end,
+                slug_text = function(_, _, _, _, p) labels[#labels + 1] = p end,
+            },
+        },
+    }
+    local settings = {
+        esp_style = "basic_boxes", draw_box = true, draw_name = true,
+        enable_auto_guard = false, enable_triggerbot = true, enable_spread_compensation = false,
+        priority_profile = "custom", target_snipers = 7, triggerbot_use_raycast = "off",
+        wait_for_crits = false, wait_for_opening_salvo = false, use_mouse2_fallback = true,
+        specials_only = false, ranged_regular_targeted_only = false,
+        enable_fov_check = false, disable_when_teammates_are_dead = "change_fov", teammates_dead_fov_angle = 20,
+    }
+    local tested_mod, registered_hooks, _, set_player, game = load_supersyrum({}, settings, {}, nil, nil, game_api)
+    set_player(player)
+    game.Managers.player.local_player_safe = function() return player end
+    game.Managers.player.human_players = function() return { player, teammate } end
+    game.Managers.time = { time = function() return now end }
+    game.Managers.state = {
+        extension = { get_entities = function() return entities end },
+        camera = { camera = function() return {} end },
+        game_session = { connected_to_client = function() return true end },
+    }
+
+    local draw = registered_hooks["HudElementCrosshair.update"]
+    draw({}, 0, 0, { gui = {} })
+    assert(localized == 1 and #labels == 1, "Fully offscreen enemies should skip name drawing")
+    assert(#rects == 4 and labels[1].x - 1 >= 0 and labels[1].y - 2 >= 0)
+    assert(labels[1].x + 29 <= 100 and labels[1].y + 8 <= 100, "Edge labels should stay on screen")
+    for _, rect in ipairs(rects) do
+        assert(rect.p.x >= 0 and rect.p.x + rect.size.x <= 100)
+        assert(rect.p.y >= 0 and rect.p.y + rect.size.y <= 100)
+    end
+    tested_mod:set("draw_box", false, true)
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 4 and #labels == 2 and localized == 2, "Name-only mode should cull at the same screen edge")
+    print("PASS Basic Boxes culling and clipping at screen edges")
+
+    tested_mod:set("enable_esp", false, true)
+    tested_mod.toggle_triggerbot(true)
+    positions.first, positions.second = vec(-1, 10, 0), vec(1, 15, 0)
+    local update = registered_hooks["PlayerUnitFirstPersonExtension.fixed_update"]
+    local input_hook = registered_hooks["InputService._get"]
+    local function shoots()
+        return input_hook(function() return false end, { type = "Ingame" }, "action_one_hold")
+    end
+
+    update({}, "player", 0, 0, 1)
+    assert(aim_updates == 1 and shoots(), "Gambits should acquire and fire in normal mode with ESP off")
+    teammate_alive, health.first = false, 0
+    update({}, "player", 0, 0, 2)
+    assert(aim_updates == 2 and shoots(), "Narrow FoV should use the new target's health for the fire gate")
+    health.second = 0
+    assert(not shoots(), "Fire gate should use current health of the narrowed FoV target")
+    update({}, "player", 0, 0, 3)
+    assert(aim_updates == 2 and not shoots(), "Losing the target should clear automatic firing")
+    health.second, aim_held = 100, false
+    update({}, "player", 0, 0, 4)
+    assert(aim_updates == 2 and not shoots(), "Releasing aim should leave fire control with the player")
+    print("PASS Gambits aim and fire state across teammate mode and target changes")
+
+    tested_mod:set("triggerbot_use_raycast", "on", true)
+    tested_mod:set("triggerbot_weakspot_only", true, true)
+    tested_mod:set("triggerbot_respect_priority", true, true)
+    local head = { [4] = { unit = "second", zone = "head" } }
+    local torso = { [4] = { unit = "second", zone = "torso" } }
+    assert(not shoots(), "An empty ray should leave fire control with the player")
+    ray_hits = { { [4] = {} }, head }
+    assert(not shoots(), "A blocked ray should leave fire control with the player")
+    ray_hits = { torso }
+    assert(not shoots(), "Weakspot-only mode should reject a body hit")
+    ray_hits = { torso, head }
+    assert(shoots() and aim_updates == 2, "A priority weakspot should fire with aim released")
+    tested_mod:set("target_snipers", 0, true)
+    assert(not shoots(), "Respect Priority Targets should reject enemies set to Off")
+    tested_mod:set("triggerbot_respect_priority", false, true)
+    assert(shoots(), "Turning off the priority filter should allow the same weakspot")
+    tested_mod:set("priority_profile", "veteran", true)
+    tested_mod:set("veteran_wait_for_crits", false, true)
+    assert(shoots(), "The active class's positive priority should take precedence over Custom")
+    tested_mod:set("veteran_target_snipers", 0, true)
+    assert(not shoots(), "The active class's Off priority should be applied immediately")
+    assert(input_hook(function() return true end, { type = "Ingame" }, "action_one_hold"),
+        "The automatic priority filter should preserve manual fire")
+    print("PASS Gambits raycast-only fire, weakspots, cover, and active profile priorities")
+
+    rects = {}
+    local before = raycasts
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 0, "Raycast lines default to off")
+    tested_mod:set("show_raycast_lines", true, true)
+    assert(not shoots(), "Ray visualization must preserve the fire decision")
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 1 and raycasts == before + 1, "Draw the trigger ray with ESP off, using only the existing cast")
+    now = 1
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 1, "Old ray traces should expire")
+    tested_mod:set("show_raycast_lines", false, true)
+    shoots()
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 1, "Disabling the overlay should hide ray traces immediately")
+    print("PASS Gambits ray visualization, expiry, and independent ESP toggle")
+
+    tested_mod:set("priority_profile", "auto", true)
+    tested_mod:set("dauntless_wait_for_crits", false, true)
+    tested_mod:set("dauntless_target_snipers", 0, true)
+    assert(not shoots(), "Auto must select the Sisters Novitiate profile")
+    breed.name = "chaos_poxwalker_spewer"
+    assert(shoots(), "Spewers have an independent priority in the Sisters Novitiate profile")
+    tested_mod:set("dauntless_target_spewers", 0, true)
+    assert(not shoots(), "Sisters Novitiate can turn off automatic fire at Spewers")
+    print("PASS Sisters Novitiate auto profile and Poxwalker Spewer priority")
+
+    tested_mod:set("dauntless_target_spewers", 12, true)
+    tested_mod:set("show_raycast_lines", true, true)
+    rects, ray_hits = {}, nil
+    aim_held, teammate_alive = true, true
+    update({}, "player", 0, 0, 5)
+    assert(not shoots(), "The aim trace alone should not satisfy the triggerbot ray")
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 2 and rects[1].color[2] == 52 and rects[2].color[2] == 255,
+        "The HUD should draw cyan aim and orange trigger traces together")
+end
 
 print("PASS SuperSyrum registration, feature toggles, and settings migration")
 print("PASS Emperor Vision activation, Basic Boxes switching, and independent Gambits toggle")

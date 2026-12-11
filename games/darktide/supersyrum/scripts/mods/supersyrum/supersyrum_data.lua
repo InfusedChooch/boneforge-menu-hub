@@ -44,6 +44,7 @@ if not mod:get("legacy_settings_imported") then
     end
     mod:set("legacy_settings_imported", true)
 end
+gambits_data.migrate_raycast_modes(mod)
 
 if outline_widgets and not mod:get("emperor_vision_settings_imported") then
     copy_settings(outline_widgets, settings.emperor_vision or {}, #integration.settings_prefix)

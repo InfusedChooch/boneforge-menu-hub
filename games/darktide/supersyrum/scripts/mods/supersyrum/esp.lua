@@ -40,6 +40,7 @@ local COLOR_MODE_CONFIGS = {
 local DEFAULT_COLOR_CONFIG = COLOR_MODE_CONFIGS.green_red
 
 mod:hook_safe("HudElementCrosshair", "update", function(self, dt, t, ui_renderer, render_settings, input_service)
+    mod.draw_gambits_rays(ui_renderer)
     if not mod:get("enable_esp") or mod.outlines_active then
         return
     end
@@ -137,10 +138,7 @@ mod:hook_safe("HudElementCrosshair", "update", function(self, dt, t, ui_renderer
         end
 
         -- health extension once and alive check
-        if not ScriptUnit.has_extension(unit, "health_system") then
-            goto continue
-        end
-        local health_ext = ScriptUnit.extension(unit, "health_system")
+        local health_ext = ScriptUnit.has_extension(unit, "health_system")
         if not health_ext or not health_ext:is_alive() then
             goto continue
         end
@@ -177,8 +175,13 @@ mod:hook_safe("HudElementCrosshair", "update", function(self, dt, t, ui_renderer
         -- clamp box bounds to screen
         local box_min_x = math_clamp(center_x - half_w, 0, screen_w)
         local box_max_x = math_clamp(center_x + half_w, 0, screen_w)
-        local box_min_y = math_clamp(head_screen.y, 0, screen_h)
-        local box_max_y = math_clamp(foot_screen.y, 0, screen_h)
+        local box_min_y = math_clamp(math.min(head_screen.y, foot_screen.y), 0, screen_h)
+        local box_max_y = math_clamp(math.max(head_screen.y, foot_screen.y), 0, screen_h)
+        local w = box_max_x - box_min_x
+        local h = box_max_y - box_min_y
+        if w <= 0 or h <= 0 then
+            goto continue
+        end
 
         -- health pct and color computation (single local cfg lookup)
         local max_health = health_ext:max_health()
@@ -191,39 +194,35 @@ mod:hook_safe("HudElementCrosshair", "update", function(self, dt, t, ui_renderer
 
         -- draw box: minimal allocations
         if draw_box_enabled then
-            local w = box_max_x - box_min_x
-            local h = box_max_y - box_min_y
-            if w > 0 and h > 0 then
-                Gui.rect(gui, Vector3(box_min_x, box_min_y, z_depth), Vector2(w, BOX_THICKNESS), box_color)
-                Gui.rect(gui, Vector3(box_min_x, box_max_y - BOX_THICKNESS, z_depth), Vector2(w, BOX_THICKNESS), box_color)
-                Gui.rect(gui, Vector3(box_min_x, box_min_y, z_depth), Vector2(BOX_THICKNESS, h), box_color)
-                Gui.rect(gui, Vector3(box_max_x - BOX_THICKNESS, box_min_y, z_depth), Vector2(BOX_THICKNESS, h), box_color)
-            end
+            local vertical_stroke = math.min(BOX_THICKNESS, w)
+            local horizontal_stroke = math.min(BOX_THICKNESS, h)
+            Gui.rect(gui, Vector3(box_min_x, box_min_y, z_depth), Vector2(w, horizontal_stroke), box_color)
+            Gui.rect(gui, Vector3(box_min_x, box_max_y - horizontal_stroke, z_depth), Vector2(w, horizontal_stroke), box_color)
+            Gui.rect(gui, Vector3(box_min_x, box_min_y, z_depth), Vector2(vertical_stroke, h), box_color)
+            Gui.rect(gui, Vector3(box_max_x - vertical_stroke, box_min_y, z_depth), Vector2(vertical_stroke, h), box_color)
         end
 
         -- draw name using cached text extents
-        if draw_name_enabled and font_path then
+        if draw_name_enabled and font_path and breed.display_name then
             local enemy_name = Localize(breed.display_name)
             local cached = text_dimension_cache[enemy_name]
-            local text_w, text_h
-
-            if cached then
-                text_w, text_h = cached.width, cached.height
-            else
-                local tmin, tmax = Gui2.slug_text_max_extents(gui, enemy_name, font_path, font_size, "flags")
+            if not cached then
+                local tmin, tmax = Gui2.slug_text_max_extents(gui, enemy_name, font_path, font_size, {})
                 local tmin_x, tmin_y = Vector3.to_elements(tmin)
                 local tmax_x, tmax_y = Vector3.to_elements(tmax)
-                text_w, text_h = tmax_x - tmin_x, tmax_y - tmin_y
-                if text_w > 0 and text_h > 0 then
-                    text_dimension_cache[enemy_name] = { width = text_w, height = text_h }
-                else
-                    text_w, text_h = 0, 0
+                if tmax_x <= tmin_x or tmax_y <= tmin_y then
+                    goto continue
                 end
+                cached = { width = tmax_x - tmin_x, height = tmax_y - tmin_y, x = tmin_x, y = tmin_y }
+                text_dimension_cache[enemy_name] = cached
             end
 
-            local text_x = center_x - (text_w * 0.5)
-            local text_y = box_min_y - text_h - 2
-            local pos = Vector3(text_x, text_y, z_depth)
+            local text_x = math_clamp(center_x - cached.width * 0.5, 0, math.max(0, screen_w - cached.width))
+            local text_y = box_max_y + 2
+            if text_y + cached.height > screen_h then
+                text_y = math.max(0, box_min_y - cached.height - 2)
+            end
+            local pos = Vector3(text_x - cached.x, text_y - cached.y, z_depth)
             Gui2.slug_text(gui, enemy_name, font_path, font_size, pos, Vector2(math.huge, math.huge), { shadow = false, color = box_color })
         end
 

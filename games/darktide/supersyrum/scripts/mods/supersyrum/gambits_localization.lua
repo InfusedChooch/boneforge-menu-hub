@@ -110,34 +110,19 @@ local loc = {
         de = "Sichtfeld ändern und glätten"
     },
     RaycastModeOff = {
-        en = "Off",
-        ru = "Выкл",
-        de = "Aus"
+        en = "Aim Lock",
+        ru = "Захват цели",
+        de = "Zielerfassung"
     },
     RaycastModeOn = {
-        en = "On",
-        ru = "Вкл",
-        de = "An"
-    },
-    RaycastModeOnWithRecoil = {
-        en = "On W/ Recoil",
-        ru = "Вкл с компенсацией отдачи",
-        de = "An mit Rückstoßkompensation"
+        en = "Crosshair",
+        ru = "Прицел",
+        de = "Fadenkreuz"
     },
     RaycastModeOnWithSpread = {
-        en = "On W/ Spread",
-        ru = "Вкл с компенсацией разброса",
-        de = "An mit Streuungskompensation"
-    },
-    RaycastModeOnWithRecoilSpread = {
-        en = "On W/ Recoil & Spread",
-        ru = "Вкл с компенсацией отдачи и разброса",
-        de = "An mit Rückstoß- und Streuungskompensation"
-    },
-    RaycastModeOnWithTargeting = {
-        en = "On W/ Targeting",
-        ru = "Вкл с захватом цели",
-        de = "An mit Zielerfassung"
+        en = "Crosshair + Spread",
+        ru = "Прицел + разброс",
+        de = "Fadenkreuz + Streuung"
     },
     teammates_dead_fov_angle = {
         en = "Dead Teammate Lock-On FoV",
@@ -182,6 +167,16 @@ local loc = {
     },
 
     -- Triggerbot Settings
+    show_raycast_lines = {
+        en = "Show Raycast Lines",
+        ru = "Показывать лучи",
+        de = "Raycast-Linien anzeigen"
+    },
+    show_raycast_lines_description = {
+        en = "Show recent aim-assist rays in cyan and triggerbot rays in orange.",
+        ru = "Луч автоприцеливания показан голубым, луч триггербота — оранжевым.",
+        de = "Zeigt die letzten Strahlen der Zielhilfe in Cyan und des Triggerbots in Orange an."
+    },
     triggerbot_settings = {
         en = "Triggerbot Settings",
         ru = "Настройки триггербота",
@@ -203,9 +198,9 @@ local loc = {
         de = "Raycast-Modus verwenden"
     },
     triggerbot_use_raycast_description = {
-        en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation.",
-        ru = "Выкл: стреляет при захвате цели. Вкл/Вкл с отдачей/Вкл с захватом: трассировка от прицела. Вкл с разбросом/Вкл с отдачей и разбросом: трассировка с компенсацией разброса.",
-        de = "Aus: feuert bei Aimbot-Lock. An/An mit Rückstoß/An mit Zielerfassung: Crosshair-Raycast. An mit Streuung/An mit Rückstoß & Streuung: Crosshair-Raycast mit Streuungskompensation."
+        en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread.",
+        ru = "Захват цели использует цель автоприцеливания. Прицел проверяет направление взгляда. Прицел + разброс также прогнозирует разброс оружия.",
+        de = "Zielerfassung nutzt das aktuelle Ziel der Zielhilfe. Fadenkreuz prüft die Zielrichtung. Fadenkreuz + Streuung sagt zusätzlich die Waffenstreuung voraus."
     },
     triggerbot_keybind = {
         en = "Triggerbot Keybind",
@@ -253,9 +248,9 @@ local loc = {
         de = "Streuungskompensation aktivieren"
     },
     enable_spread_compensation_description = {
-        en = "If enabled, aim and triggerbot raycast will predict and compensate for weapon spread.",
-        ru = "Если включено, прицел и луч триггербота будут предсказывать и компенсировать разброс оружия.",
-        de = "Wenn aktiviert, werden Zielen und Triggerbot-Raycast die Waffenstreuung vorhersagen und kompensieren."
+        en = "Compensate for predicted spread while aim assist is active. Choose Crosshair + Spread separately for the triggerbot.",
+        ru = "Компенсирует прогнозируемый разброс при автоприцеливании. Для триггербота выберите Прицел + разброс отдельно.",
+        de = "Gleicht die vorhergesagte Streuung bei aktiver Zielhilfe aus. Wähle Fadenkreuz + Streuung separat für den Triggerbot."
     },
     wait_for_crits = {
         en = "Wait for Surgical Crits",
@@ -513,7 +508,7 @@ local loc = {
     cryptic_profile_targets = { en = "Skitarii",   ru = "Скитарии",     de = "Skitarii"        },
 
     -- Per-class behavior flags
-    veteran_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, veteran_triggerbot_use_raycast_description            = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    veteran_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, veteran_triggerbot_use_raycast_description            = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     veteran_triggerbot_weakspot_only          = { en = "Weakspot Only"                      }, veteran_triggerbot_weakspot_only_description          = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     veteran_triggerbot_respect_priority       = { en = "Respect Priority Targets"            }, veteran_triggerbot_respect_priority_description       = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     veteran_wait_for_crits                    = { en = "Wait for Surgical Crits"             }, veteran_wait_for_crits_description                    = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -521,7 +516,7 @@ local loc = {
     veteran_ranged_regular_targeted_only      = { en = "Ranged Regulars: Targeting Me Only"          }, veteran_ranged_regular_targeted_only_description      = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     veteran_ranged_regular_aim_angle          = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, veteran_ranged_regular_aim_angle_description          = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    zealot_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, zealot_triggerbot_use_raycast_description             = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    zealot_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, zealot_triggerbot_use_raycast_description             = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     zealot_triggerbot_weakspot_only           = { en = "Weakspot Only"                      }, zealot_triggerbot_weakspot_only_description           = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     zealot_triggerbot_respect_priority        = { en = "Respect Priority Targets"            }, zealot_triggerbot_respect_priority_description        = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     zealot_wait_for_crits                     = { en = "Wait for Surgical Crits"             }, zealot_wait_for_crits_description                     = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -529,7 +524,7 @@ local loc = {
     zealot_ranged_regular_targeted_only       = { en = "Ranged Regulars: Targeting Me Only"          }, zealot_ranged_regular_targeted_only_description       = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     zealot_ranged_regular_aim_angle           = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, zealot_ranged_regular_aim_angle_description           = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    psyker_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, psyker_triggerbot_use_raycast_description             = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    psyker_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, psyker_triggerbot_use_raycast_description             = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     psyker_triggerbot_weakspot_only           = { en = "Weakspot Only"                      }, psyker_triggerbot_weakspot_only_description           = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     psyker_triggerbot_respect_priority        = { en = "Respect Priority Targets"            }, psyker_triggerbot_respect_priority_description        = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     psyker_wait_for_crits                     = { en = "Wait for Surgical Crits"             }, psyker_wait_for_crits_description                     = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -537,7 +532,7 @@ local loc = {
     psyker_ranged_regular_targeted_only       = { en = "Ranged Regulars: Targeting Me Only"          }, psyker_ranged_regular_targeted_only_description       = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     psyker_ranged_regular_aim_angle           = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, psyker_ranged_regular_aim_angle_description           = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    ogryn_triggerbot_use_raycast              = { en = "Use Raycast Mode"                   }, ogryn_triggerbot_use_raycast_description              = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    ogryn_triggerbot_use_raycast              = { en = "Use Raycast Mode"                   }, ogryn_triggerbot_use_raycast_description              = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     ogryn_triggerbot_weakspot_only            = { en = "Weakspot Only"                      }, ogryn_triggerbot_weakspot_only_description            = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     ogryn_triggerbot_respect_priority         = { en = "Respect Priority Targets"            }, ogryn_triggerbot_respect_priority_description         = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     ogryn_wait_for_crits                      = { en = "Wait for Surgical Crits"             }, ogryn_wait_for_crits_description                      = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -545,7 +540,7 @@ local loc = {
     ogryn_ranged_regular_targeted_only        = { en = "Ranged Regulars: Targeting Me Only"          }, ogryn_ranged_regular_targeted_only_description        = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     ogryn_ranged_regular_aim_angle            = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, ogryn_ranged_regular_aim_angle_description            = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    adamant_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, adamant_triggerbot_use_raycast_description            = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    adamant_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, adamant_triggerbot_use_raycast_description            = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     adamant_triggerbot_weakspot_only          = { en = "Weakspot Only"                      }, adamant_triggerbot_weakspot_only_description          = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     adamant_triggerbot_respect_priority       = { en = "Respect Priority Targets"            }, adamant_triggerbot_respect_priority_description       = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     adamant_wait_for_crits                    = { en = "Wait for Surgical Crits"             }, adamant_wait_for_crits_description                    = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -553,7 +548,7 @@ local loc = {
     adamant_ranged_regular_targeted_only      = { en = "Ranged Regulars: Targeting Me Only"          }, adamant_ranged_regular_targeted_only_description      = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     adamant_ranged_regular_aim_angle          = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, adamant_ranged_regular_aim_angle_description          = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    broker_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, broker_triggerbot_use_raycast_description             = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    broker_triggerbot_use_raycast             = { en = "Use Raycast Mode"                   }, broker_triggerbot_use_raycast_description             = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     broker_triggerbot_weakspot_only           = { en = "Weakspot Only"                      }, broker_triggerbot_weakspot_only_description           = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     broker_triggerbot_respect_priority        = { en = "Respect Priority Targets"            }, broker_triggerbot_respect_priority_description        = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     broker_wait_for_crits                     = { en = "Wait for Surgical Crits"             }, broker_wait_for_crits_description                     = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -561,7 +556,7 @@ local loc = {
     broker_ranged_regular_targeted_only       = { en = "Ranged Regulars: Targeting Me Only"          }, broker_ranged_regular_targeted_only_description       = { en = "If enabled, regular ranged enemies are only targeted when they have chosen the local player as their target." },
     broker_ranged_regular_aim_angle           = { en = "Ranged Regulars: Max Aim Angle (degrees)"    }, broker_ranged_regular_aim_angle_description           = { en = "Requires Targeting Me Only. If greater than 0, only target when their aim is within this many degrees of you. 0 = disabled." },
 
-    cryptic_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, cryptic_triggerbot_use_raycast_description            = { en = "Off: fires on aimbot lock. On/On W/ Recoil/On W/ Targeting: crosshair raycast. On W/ Spread/On W/ Recoil & Spread: crosshair raycast with spread compensation." },
+    cryptic_triggerbot_use_raycast            = { en = "Use Raycast Mode"                   }, cryptic_triggerbot_use_raycast_description            = { en = "Aim Lock uses the aim assist's current target. Crosshair checks where you're aiming. Crosshair + Spread also predicts the weapon's spread." },
     cryptic_triggerbot_weakspot_only          = { en = "Weakspot Only"                      }, cryptic_triggerbot_weakspot_only_description          = { en = "If enabled, triggerbot will only fire when aiming at enemy weakspots." },
     cryptic_triggerbot_respect_priority       = { en = "Respect Priority Targets"            }, cryptic_triggerbot_respect_priority_description       = { en = "If enabled, triggerbot will only fire at enemies marked as priority targets. This only applies to Raycast Mode." },
     cryptic_wait_for_crits                    = { en = "Wait for Surgical Crits"             }, cryptic_wait_for_crits_description                    = { en = "If enabled, triggerbot will hold fire when aiming longer will guarantee a critical hit via the Surgical perk." },
@@ -696,5 +691,25 @@ local loc = {
     cryptic_target_melee_regular  = { en = "Target Regular Melee Enemies" }, cryptic_target_melee_regular_description  = { en = "Automatically aim at regular melee enemies." },
     cryptic_target_ranged_regular = { en = "Target Regular Ranged Enemies"}, cryptic_target_ranged_regular_description = { en = "Automatically aim at regular ranged enemies." },
 }
+
+loc.SistersNovitiateClass = { en = "Sisters Novitiate" }
+loc.dauntless_profile_targets = loc.SistersNovitiateClass
+local dauntless_labels = {}
+for key, strings in pairs(loc) do
+    local setting_id = key:match("^veteran_(.+)$")
+    if setting_id and setting_id ~= "profile_targets" then
+        dauntless_labels["dauntless_" .. setting_id] = strings
+    end
+end
+for key, strings in pairs(dauntless_labels) do
+    loc[key] = strings
+end
+
+local spewer_label = { en = "Target Poxwalker Spewers" }
+local spewer_description = { en = "Set the targeting priority for Poxwalker Spewers." }
+for _, prefix in ipairs({ "", "veteran_", "zealot_", "psyker_", "ogryn_", "adamant_", "broker_", "cryptic_", "dauntless_" }) do
+    loc[prefix .. "target_spewers"] = spewer_label
+    loc[prefix .. "target_spewers_description"] = spewer_description
+end
 
 return loc

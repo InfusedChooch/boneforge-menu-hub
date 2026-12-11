@@ -1,5 +1,6 @@
 -- Adapted from Gambits / Priority Target Auto-Aim for SuperSyrum. See LICENSE.
 local mod = get_mod("supersyrum")
+local raycast_visuals = mod:io_dofile("supersyrum/scripts/mods/supersyrum/raycast_visuals")
 local Health = mod:original_require("scripts/utilities/health")
 local HitZone = mod:original_require("scripts/utilities/attack/hit_zone")
 local Breed = mod:original_require("scripts/utilities/breed")
@@ -91,6 +92,7 @@ local BREED_PRIORITY_MAP = {
     renegade_flamer_mutator = "target_flamers", --Scab Flamer
     -- Sniper
     renegade_sniper = "target_snipers", --Sniper
+    chaos_poxwalker_spewer = "target_spewers", -- Poxwalker Spewer
     -- Poxbursters
     chaos_poxwalker_bomber = "target_poxwalkers", --Poxburster
     -- Bombers
@@ -209,6 +211,7 @@ local PROFILE_PREFIXES = {
     adamant = "adamant_",
     broker  = "broker_",
     cryptic = "cryptic_",
+    dauntless = "dauntless_",
 }
 
 local function get_player_archetype()
@@ -223,9 +226,9 @@ local cached_settings  -- forward declaration; initialized below at refresh_sett
 local function get_active_class()
     local profile = cached_settings.priority_profile or "auto"
     if profile == "auto" then
-        return get_player_archetype() or "custom"
+        profile = get_player_archetype()
     end
-    return profile
+    return PROFILE_PREFIXES[profile] and profile or "custom"
 end
 
 local math_rad = math.rad
@@ -266,6 +269,7 @@ cached_settings = {}
 local function refresh_settings()
     cached_settings.enable_gambits = mod:get("enable_gambits")
     cached_settings.enable_triggerbot = mod:get("enable_triggerbot")
+    cached_settings.show_raycast_lines = mod:get("show_raycast_lines")
     cached_settings.triggerbot_keybind = mod:get("triggerbot_keybind")
     cached_settings.boss_lock_keybind = mod:get("boss_lock_keybind")
     cached_settings.require_main_weapon = mod:get("require_main_weapon")
@@ -306,6 +310,12 @@ local function refresh_settings()
     cached_settings.profile_behaviors = pb
 end
 refresh_settings()
+
+mod.draw_gambits_rays = function(ui_renderer)
+    if cached_settings.enable_gambits and cached_settings.show_raycast_lines then
+        raycast_visuals.draw(ui_renderer)
+    end
+end
 
 local function get_daemonhost_priority(breed_name, unit, priority)
     if breed_name == "chaos_mutator_daemonhost" then
@@ -351,8 +361,8 @@ local function is_poxburster_safe_to_target(unit)
     return true
 end
 
-local function get_active_profile_behaviors()
-    local class = get_active_class()
+local function get_active_profile_behaviors(class)
+    class = class or get_active_class()
     local pb = cached_settings.profile_behaviors
     return (pb and pb[class]) or (pb and pb["custom"]) or {}
 end
@@ -1308,6 +1318,10 @@ local function can_see_aim_target(enemy_unit, player, shooting_pos, zones)
             dir = Vector3_normalize(dir)
 
             local hits = PhysicsWorld_raycast(physics_world, shooting_pos, dir, dist, "all", "collision_filter", "filter_player_character_shooting_raycast")
+            if cached_settings.show_raycast_lines then
+                local first_hit = hits and hits[1]
+                raycast_visuals.record("aim", shooting_pos, first_hit and first_hit[1] or aim_pos)
+            end
 
             if not hits then
                 return true, zone
@@ -1429,10 +1443,17 @@ local function are_teammates_dead()
     return false
 end
 
+local function set_aim_target(unit, zone)
+    last_aim_unit = unit
+    last_aim_zone = zone
+    last_aim_zone_blocked_frames = 0
+    has_target = unit ~= nil
+end
+
 local function auto_aim_priority_targets(player_unit)
     local player = Managers.player:local_player(1)
     if not player or not player.player_unit then
-        has_target = false
+        set_aim_target(nil)
         return
     end
 
@@ -1447,14 +1468,14 @@ local function auto_aim_priority_targets(player_unit)
     local dead_mode = dead_setting ~= "off" and are_teammates_dead()
     if dead_mode then
         if dead_setting == "disable" then
-            has_target = false
+            set_aim_target(nil)
             return
         end
 
         -- change_fov or change_fov_smooth
         local dead_fov_angle = cached_settings.teammates_dead_fov_angle or 0
         if dead_fov_angle == 0 then
-            has_target = false
+            set_aim_target(nil)
             return
         end
 
@@ -1475,14 +1496,14 @@ local function auto_aim_priority_targets(player_unit)
                 local zones = (enemy.breed_name and BREED_AIM_ZONES[enemy.breed_name]) or DEFAULT_AIM_ZONES
                 local visible, resolved_zone = can_see_aim_target(enemy.unit, player, shooting_pos, zones)
                 if visible then
-                    has_target = true
+                    set_aim_target(enemy.unit, resolved_zone)
                     look_at_aim_target(enemy.unit, resolved_zone, player, shooting_pos, player_unit, smooth_alpha)
                     return
                 end
             end
         end
 
-        has_target = false
+        set_aim_target(nil)
         return
     end
 
@@ -1524,10 +1545,7 @@ local function auto_aim_priority_targets(player_unit)
                     return
                 end
                 -- Accept resolved_zone: same/higher-priority zone, grace expired, or no lock.
-                last_aim_unit = enemy.unit
-                last_aim_zone = resolved_zone
-                last_aim_zone_blocked_frames = 0
-                has_target = true
+                set_aim_target(enemy.unit, resolved_zone)
                 look_at_aim_target(enemy.unit, resolved_zone, player, shooting_pos, player_unit)
                 return
             elseif has_lock and last_aim_zone_blocked_frames < ZONE_GRACE_FRAMES then
@@ -1540,10 +1558,7 @@ local function auto_aim_priority_targets(player_unit)
         end
     end
 
-    last_aim_unit = nil
-    last_aim_zone = nil
-    last_aim_zone_blocked_frames = 0
-    has_target = false
+    set_aim_target(nil)
 end
 
 local function get_weapon_fire_mode(weapon_template, is_ads)
@@ -1644,13 +1659,11 @@ local function is_melee_weapon_equipped()
     return get_wielded_slot() == "slot_primary"
 end
 
-local function is_reticle_on_enemy()
+local function is_reticle_on_enemy(active_class, behaviors)
     local player = Managers.player:local_player(1)
     if not player or not player.player_unit then
         return false
     end
-
-    local use_raycast = get_active_profile_behaviors().triggerbot_use_raycast
 
     local player_unit = player.player_unit
     local unit_data_ext = ScriptUnit_extension(player_unit, "unit_data_system")
@@ -1677,7 +1690,7 @@ local function is_reticle_on_enemy()
     local yaw   = math_atan2(fp_fwd.y, fp_fwd.x) - HALF_PI
     local pitch = math_asin(fp_fwd.z)
 
-    local compensate_spread = use_raycast == "on_with_spread" or use_raycast == "on_with_recoil_and_spread"
+    local compensate_spread = behaviors.triggerbot_use_raycast == "on_with_spread"
 
     -- Sway is always applied on top of fp_component.rotation before the bullet is cast.
     local sway = unit_data_ext:read_component("sway")
@@ -1698,11 +1711,16 @@ local function is_reticle_on_enemy()
     local physics_world = World_physics_world(Application_main_world())
     local hits = PhysicsWorld_raycast(physics_world, shooting_pos, direction, max_distance,
         "all", "collision_filter", "filter_player_character_shooting_raycast")
+    if cached_settings.show_raycast_lines then
+        local first_hit = hits and hits[1]
+        local endpoint = first_hit and first_hit[1] or shooting_pos + direction * max_distance
+        raycast_visuals.record("trigger", shooting_pos, endpoint)
+    end
     if not hits or #hits == 0 then
         return false
     end
 
-    local weakspot_only = get_active_profile_behaviors().triggerbot_weakspot_only
+    local weakspot_only = behaviors.triggerbot_weakspot_only
 
     -- If the player has a buff that makes every hit count as a weakspot, the
     -- weakspot_only gate is moot — fire at any valid enemy zone.
@@ -1738,6 +1756,9 @@ local function is_reticle_on_enemy()
                 return false
             end
             if not is_valid_enemy_unit(hit_unit, breed) then
+                return false
+            end
+            if behaviors.triggerbot_respect_priority and get_breed_priority(breed.name, hit_unit, active_class) <= 0 then
                 return false
             end
 
@@ -2611,12 +2632,13 @@ local _get = function(func, self, action_name)
         return func(self, action_name)
     end
 
-    local active_behaviors = get_active_profile_behaviors()
+    local active_class = get_active_class()
+    local active_behaviors = get_active_profile_behaviors(active_class)
     local reticle_unit, reticle_zone
     local can_fire
     if active_behaviors.triggerbot_use_raycast ~= "off" then
         local hit_ok
-        hit_ok, reticle_unit, reticle_zone = is_reticle_on_enemy()
+        hit_ok, reticle_unit, reticle_zone = is_reticle_on_enemy(active_class, active_behaviors)
         can_fire = hit_ok
     else
         can_fire = has_target
@@ -2984,22 +3006,23 @@ local function clear_combat_state()
     melee_activating = false
     melee_is_pickaxe = false
     _last_melee_equipped = false
-    has_target = false
-    last_aim_unit = nil
-    last_aim_zone = nil
-    last_aim_zone_blocked_frames = 0
+    set_aim_target(nil)
 end
 
 local function disable_gambits()
     aim_button_pressed = false
     triggerbot_pressed = false
     boss_lock_pressed = false
+    raycast_visuals.clear()
     clear_combat_state()
 end
 
 mod.on_disabled = disable_gambits
 mod.on_setting_changed = function(setting_id)
     refresh_settings()
+    if setting_id == "show_raycast_lines" then
+        raycast_visuals.clear()
+    end
     if setting_id == "enable_gambits" and not cached_settings.enable_gambits then
         disable_gambits()
     end
@@ -3304,10 +3327,7 @@ mod:hook_safe("PlayerUnitFirstPersonExtension", "fixed_update", function(self, u
     if should_aim and (not cached_settings.require_main_weapon or is_main_weapon_equipped()) then
         auto_aim_priority_targets(unit)
     else
-        last_aim_unit = nil
-        last_aim_zone = nil
-        last_aim_zone_blocked_frames = 0
-        has_target = false
+        set_aim_target(nil)
     end
 end)
 
