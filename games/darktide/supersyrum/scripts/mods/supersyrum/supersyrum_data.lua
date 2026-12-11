@@ -95,14 +95,24 @@ local function migrate_enemy(id)
     end
 end
 
+local function enemy_title(id, display_name)
+    local localization = Managers.localization
+    if display_name and localization and localization:exists(display_name) then
+        local title = localization:localize(display_name)
+        if title and title ~= "" then
+            return title
+        end
+    end
+    return (id:gsub("_", " "):gsub("%f[%a]%l", string.upper))
+end
+
 local enemy_types = {}
 for id, breed in pairs(Breeds) do
     if breed.breed_type == BreedSettings.types.minion then
-        local title = breed.display_name and Localize(breed.display_name) or id
         local category = outline_config.category_for(breed)
         local color = outline_config.emperor_color_for(category, breed.tags or {})
         enemy_types[#enemy_types + 1] = {
-            id = id, title = title, default_rgb = outline_config.emperor_vision_colors[color],
+            id = id, title = enemy_title(id, breed.display_name), default_rgb = outline_config.emperor_vision_colors[color],
         }
     end
 end
@@ -142,9 +152,10 @@ local esp_style = {
     type = "dropdown",
     default_value = "outlines",
     options = {
-        { text = "esp_outlines", value = "outlines" },
-        { text = "esp_basic_boxes", value = "basic_boxes" },
+        { text = "esp_outlines", value = "outlines", show_widgets = {} },
+        { text = "esp_basic_boxes", value = "basic_boxes", show_widgets = { 1 } },
     },
+    sub_widgets = { group("basic_box_options", esp) },
 }
 local outline_settings = {
     { setting_id = "outlines_range", type = "numeric", range = outline_config.range_limits, default_value = outline_config.default_range },
@@ -221,7 +232,9 @@ for _, enemy in ipairs(enemy_types) do
         title = title .. " (" .. enemy.id .. ")"
     end
     enemy_settings[#enemy_settings + 1] = {
-        setting_id = prefix .. "override", type = "checkbox", default_value = false, title = title, localize = false,
+        setting_id = prefix .. "override", type = "checkbox", default_value = false, localize = false,
+        title = mod:localize("outlines_enemy_override", title),
+        tooltip = mod:localize("outlines_enemy_override_description"),
         sub_widgets = {
             enemy_widget(prefix, "enabled", "checkbox", true),
             enemy_number(prefix, "distance", 0, outline_config.range_limits[2]),
@@ -238,7 +251,6 @@ local widgets = {
     page("esp_options", {
         { setting_id = "enable_esp", type = "checkbox", default_value = true },
         esp_style,
-        group("basic_box_options", esp),
     }),
     page("gambits_options", gambits),
     page("gambits_profiles", profiles),

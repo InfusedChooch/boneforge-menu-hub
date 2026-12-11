@@ -1,8 +1,12 @@
 local enemy_breed_path = "scripts/settings/breed/breeds"
 local breed_settings_path = "scripts/settings/breed/breed_settings"
 local test_breeds = {
-    renegade_sniper = { breed_type = "minion", tags = { special = true, sniper = true } },
+    renegade_sniper = {
+        breed_type = "minion", tags = { special = true, sniper = true },
+        display_name = "loc_breed_display_name_renegade_sniper",
+    },
     chaos_poxwalker = { breed_type = "minion", tags = { horde = true } },
+    attack_valkyrie = { breed_type = "minion", display_name = "loc_breed_display_name_attack_valkyrie" },
     human = { breed_type = "player" },
 }
 
@@ -40,8 +44,19 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
             local id = widget.setting_id
             assert(not visited[id], "Duplicate setting: " .. id)
             visited[id] = true
-            assert(widget.localize == false and widget.title or strings[id] and strings[id].en,
-                "Missing English setting label: " .. id)
+            if widget.localize ~= false then
+                mod:localize(widget.title or id)
+                local tooltip = widget.tooltip or id .. "_description"
+                if widget.tooltip or strings[tooltip] then
+                    mod:localize(tooltip)
+                end
+            else
+                assert(widget.title, "Missing setting label: " .. id)
+            end
+            local options = widget.options
+            if options and (options.localize == true or (options.localize == nil and widget.localize ~= false)) then
+                for _, option in ipairs(options) do mod:localize(option.text) end
+            end
             if saved[id] == nil then
                 saved[id] = widget.default_value
             end
@@ -62,10 +77,19 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
             assert(key == "mods_settings")
             return legacy
         end },
-        Managers = { player = { local_player = function()
-            player_calls = player_calls + 1
-            return player
-        end } },
+        Managers = {
+            player = { local_player = function()
+                player_calls = player_calls + 1
+                return player
+            end },
+            localization = {
+                exists = function(_, key) return key == "loc_breed_display_name_renegade_sniper" end,
+                localize = function(_, key)
+                    assert(key == "loc_breed_display_name_renegade_sniper", "Do not localize a missing breed key")
+                    return "Scab Sniper"
+                end,
+            },
+        },
         require = function(path)
             if path == enemy_breed_path then return test_breeds end
             if path == breed_settings_path then return { types = { minion = "minion" } } end
@@ -92,9 +116,12 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
                 assert(widgets[i].setting_id == id and widgets[i].tab == strings[id].en)
             end
             assert(widgets[1].sub_widgets[1].setting_id == "enable_esp")
-            assert(widgets[1].sub_widgets[3].setting_id == "basic_box_options")
-            local styles = widgets[1].sub_widgets[2].options
+            local style_picker = widgets[1].sub_widgets[2]
+            assert(#widgets[1].sub_widgets == 2 and style_picker.sub_widgets[1].setting_id == "basic_box_options")
+            local styles = style_picker.options
             assert(#styles == 2 and styles[1].value == "outlines" and styles[2].value == "basic_boxes")
+            assert(#styles[1].show_widgets == 0 and styles[2].show_widgets[1] == 1,
+                "Only Basic Boxes should show its display controls")
             assert(widgets[4].sub_widgets[1].setting_id == "outlines_range")
             local preset = widgets[4].sub_widgets[3]
             assert(preset.setting_id == "outlines_color_preset", "Outlines must offer the preset without local files")
@@ -107,11 +134,14 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
                 for _, option in ipairs(options) do assert(strings[option.text].en) end
             end
             local enemies = widgets[5].sub_widgets
-            assert(#enemies == 2 and enemies[1].setting_id == "outlines_breed_chaos_poxwalker_override")
-            assert(enemies[2].setting_id == "outlines_breed_renegade_sniper_override")
-            assert(enemies[2].sub_widgets[3].title == "Visibility (%)")
+            assert(#enemies == 3 and enemies[1].setting_id == "outlines_breed_attack_valkyrie_override")
+            assert(enemies[1].title == "Override Attack Valkyrie", "Use a readable name when the game key is missing")
+            assert(enemies[2].setting_id == "outlines_breed_chaos_poxwalker_override")
+            assert(enemies[3].setting_id == "outlines_breed_renegade_sniper_override")
+            assert(enemies[3].title == "Override Scab Sniper", "Keep localized enemy names when available")
+            assert(enemies[3].sub_widgets[3].title == "Visibility (%)")
             assert(mod:localize("outlines_global_visibility") == "Global Visibility (%)")
-            assert(enemies[2].sub_widgets[4].options[2].value == "enabled")
+            assert(enemies[3].sub_widgets[4].options[2].value == "enabled")
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
             assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
