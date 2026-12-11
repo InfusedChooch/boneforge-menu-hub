@@ -50,14 +50,14 @@ local loc = {
         de = "Winkel in Grad für das Sichtfeld-Zielen (10–360)"
     },
     use_custom_aim_key = {
-        en = "Use Custom Aim Key",
-        ru = "Использовать пользовательскую клавишу прицеливания",
-        de = "Benutzerdefinierte Zieltaste verwenden"
+        en = "Custom Aim Key",
+        ru = "Пользовательская клавиша прицеливания",
+        de = "Benutzerdefinierte Zieltaste"
     },
     use_custom_aim_key_description = {
-        en = "Enable to use a custom keybind instead of right mouse button",
-        ru = "Включите, чтобы использовать пользовательскую клавишу вместо правой кнопки мыши",
-        de = "Aktivieren, um eine benutzerdefinierte Taste statt der rechten Maustaste zu verwenden"
+        en = "Hold this key to aim. If Right Click Aim is also on, holding both inputs pauses aim assist.",
+        ru = "Удерживайте эту клавишу для прицеливания. Если включено прицеливание правой кнопкой мыши, удержание обеих кнопок приостанавливает помощь.",
+        de = "Zum Zielen gedrückt halten. Wenn Zielen per Rechtsklick ebenfalls aktiv ist, pausiert die Zielhilfe beim gleichzeitigen Halten beider Eingaben."
     },
     aim_key = {
         en = "Custom Aim Key",
@@ -70,14 +70,14 @@ local loc = {
         de = "Taste zum Aktivieren des Auto-Zielens (nur wenn benutzerdefinierte Taste aktiviert ist)"
     },
     use_mouse2_fallback = {
-        en = "Use Mouse2 (Right Click).",
-        ru = "Использовать Mouse2 (ПКМ).",
-        de = "Mouse2 (Rechtsklick) verwenden."
+        en = "Right Click Aim",
+        ru = "Прицеливание правой кнопкой мыши",
+        de = "Zielen per Rechtsklick"
     },
     use_mouse2_fallback_description = {
-        en = "If enabled, auto-aim will trigger when holding Mouse2 (right click). If disabled, uses custom keybind.",
-        ru = "Если включено, автонаведение активируется при удержании ПКМ. Если выключено — используется пользовательская клавиша.",
-        de = "Wenn aktiviert, wird Auto-Zielen beim Halten von Mouse2 (Rechtsklick) ausgelöst. Wenn deaktiviert, wird die benutzerdefinierte Taste verwendet."
+        en = "Hold right click or the custom key to aim. Holding both pauses aim assist. Turn this off to use only the custom key.",
+        ru = "Удерживайте ПКМ или пользовательскую клавишу для прицеливания. Удержание обеих кнопок приостанавливает помощь. Отключите, чтобы использовать только пользовательскую клавишу.",
+        de = "Zum Zielen die rechte Maustaste oder die eigene Taste halten. Beide zusammen pausieren die Zielhilfe. Ausgeschaltet gilt nur die eigene Taste."
     },
     disable_when_teammates_are_dead = {
         en = "Teammates Dead Mode",
@@ -252,18 +252,6 @@ local loc = {
         ru = "Компенсирует прогнозируемый разброс при автоприцеливании. Для триггербота выберите Прицел + разброс отдельно.",
         de = "Gleicht die vorhergesagte Streuung bei aktiver Zielhilfe aus. Wähle Fadenkreuz + Streuung separat für den Triggerbot."
     },
-    --[=[ WIP: Silent Aim disabled.
-    enable_quick_aim = {
-        en = "Enable Quick Aim",
-        ru = "Включить тихий аим",
-        de = "Quick Aim aktivieren"
-    },
-    enable_quick_aim_description = {
-        en = "Spoof outgoing shot orientation toward the target without snapping your camera.",
-        ru = "Подменяет направление выстрела в сторону цели без резкого поворота камеры.",
-        de = "Lenkt die Schussrichtung auf das Ziel, ohne die Kamera sichtbar zu bewegen."
-    },
-    ]=]
     wait_for_crits = {
         en = "Wait for Surgical Crits",
         ru = "Ждать критов (Хирург)",

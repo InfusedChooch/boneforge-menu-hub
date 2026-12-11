@@ -29,7 +29,7 @@ With Alf's DMF Extensions, use the arrows on the tab bar to see more pages. In s
 
 ## Testing
 
-Run `luajit check.lua` from `games/darktide` to check registration, settings migration, overlay switching, and independent feature toggles.
+Run `luajit tests/supersyrum.lua` from `games/darktide` to check registration, settings migration, overlay switching, and independent feature toggles.
 
 In the Psykhanium Meat Grinder, keep ESP enabled and switch **SuperSyrum Outlines → Basic Boxes → SuperSyrum Outlines** while looking at the same living elite or specialist. Its outline should return without a respawn. Turn ESP off with Gambits enabled and try a configured Gambits activation input on a supported enemy. Then re-enable ESP and turn Gambits off to verify the overlay on its own.
 
@@ -37,8 +37,8 @@ In the Psykhanium Meat Grinder, keep ESP enabled and switch **SuperSyrum Outline
 
 | Original mod | Credit and source |
 | --- | --- |
-| Lua ESP | gir489. [Preserved Lua ESP source and license](../darktide-lua-esp/), archive revision `db417906d5add0a295bc16fd91caa147d6f7656a`. |
-| Gambits / Priority Target Auto-Aim | gir489. [Preserved Gambits source and license](../darktide-lua-gambits/), archive revision `05e62fcc997b981ccf3318c1c718e107a579c4cc`. |
+| Lua ESP | gir489. [Preserved Lua ESP source and license](https://github.com/InfusedChooch/boneforge-menu-hub/tree/supersyrum-v1.2.0/games/darktide/darktide-lua-esp/), archive revision `db417906d5add0a295bc16fd91caa147d6f7656a`. |
+| Gambits / Priority Target Auto-Aim | gir489. [Preserved Gambits source and license](https://github.com/InfusedChooch/boneforge-menu-hub/tree/supersyrum-v1.2.0/games/darktide/darktide-lua-gambits/), archive revision `05e62fcc997b981ccf3318c1c718e107a579c4cc`. |
 | Emperor Vision 1.3 | N17rix. Inspired the outline option and supplied the default colors for the Emperor Vision preset. SuperSyrum Outlines uses its own code and Darktide's outline system. |
 
-The ESP and Gambits source folders preserve the original standalone mods for reference. SuperSyrum's adaptations are distributed under the included [Apache License 2.0](LICENSE).
+The linked snapshots preserve the original standalone mods for reference. SuperSyrum's adaptations are distributed under the included [Apache License 2.0](LICENSE).

@@ -168,13 +168,6 @@ return {
                         default_value = 25,
                         range = { 1, 360 }
                     },
-                    --[=[ WIP: Silent Aim disabled.
-                                        {
-                        setting_id = "enable_quick_aim",
-                        type = "checkbox",
-                        default_value = true
-                    },
-                    ]=]
                     {
                         setting_id = "disable_when_teammates_are_dead",
                         type = "dropdown",
