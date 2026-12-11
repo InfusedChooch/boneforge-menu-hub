@@ -17,7 +17,7 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
             if notify then self.on_setting_changed(id) end
         end,
         is_enabled = function() return true end,
-        localize = function(_, id) return assert(strings[id].en) end,
+        localize = function(_, id, ...) return string.format(assert(strings[id].en), ...) end,
         io_dofile = function(_, path) return setfenv(assert(loadfile(path .. ".lua")), env)() end,
         original_require = function(_, path) return game_api and game_api.modules[path] or {} end,
         command = function() end,
@@ -104,6 +104,8 @@ local function load_supersyrum(legacy, saved, disabled, game_api)
             local enemies = widgets[5].sub_widgets
             assert(#enemies == 2 and enemies[1].setting_id == "outlines_breed_chaos_poxwalker_override")
             assert(enemies[2].setting_id == "outlines_breed_renegade_sniper_override")
+            assert(enemies[2].sub_widgets[3].title == "Visibility (%)")
+            assert(mod:localize("outlines_global_visibility") == "Global Visibility (%)")
             assert(enemies[2].sub_widgets[4].options[2].value == "enabled")
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")

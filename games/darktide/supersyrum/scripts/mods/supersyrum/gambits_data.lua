@@ -204,7 +204,7 @@ return {
                         default_value = true
                     },
                     {
-                        setting_id = "enable_silent_aim",
+                        setting_id = "enable_quick_aim",
                         type = "checkbox",
                         default_value = false
                     },

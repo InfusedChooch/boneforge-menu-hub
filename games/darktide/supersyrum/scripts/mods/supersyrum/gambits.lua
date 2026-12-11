@@ -46,7 +46,7 @@ local last_aim_zone = nil
 local last_aim_zone_blocked_frames = 0
 local ZONE_GRACE_FRAMES = 10
 -- Silent aim state (single table to stay under Lua's 200-local limit).
-local silent_aim = {
+local quick_aim = {
     active = false,
     yaw    = 0,
     pitch  = 0,
@@ -287,7 +287,7 @@ local function refresh_settings()
     cached_settings.teammates_dead_smooth = mod:get("teammates_dead_smooth")
     cached_settings.priority_profile = mod:get("priority_profile")
     cached_settings.enable_spread_compensation = mod:get("enable_spread_compensation")
-    cached_settings.enable_silent_aim = mod:get("enable_silent_aim")
+    cached_settings.enable_quick_aim = mod:get("enable_quick_aim")
     cached_settings.enable_auto_guard = mod:get("enable_auto_guard")
     cached_settings.auto_guard_range = mod:get("auto_guard_range")
     cached_settings.auto_guard_heavy_only = mod:get("auto_guard_heavy_only")
@@ -1358,7 +1358,7 @@ end
 local function look_at_aim_target(enemy_unit, zone, player, shooting_pos, player_unit, smooth_alpha)
 local aim_pos = get_aim_position(enemy_unit, zone)
     if not aim_pos then
-        silent_aim.active = false
+        quick_aim.active = false
         return
     end
 
@@ -1384,13 +1384,13 @@ local aim_pos = get_aim_position(enemy_unit, zone)
     local target_yaw   = base_yaw   - recoil_component.yaw_offset   - sway_component.offset_x
     local target_pitch = base_pitch - recoil_component.pitch_offset  - sway_component.offset_y
     
-    if cached_settings.enable_silent_aim then
-        silent_aim.yaw    = target_yaw
-        silent_aim.pitch  = target_pitch
-        silent_aim.active = true
+    if cached_settings.enable_quick_aim then
+        quick_aim.yaw    = target_yaw
+        quick_aim.pitch  = target_pitch
+        quick_aim.active = true
         return
     end
-    silent_aim.active = false
+    quick_aim.active = false
     if smooth_alpha and smooth_alpha < 1.0 then
         local fp_component = unit_data_ext:read_component("first_person")
         local cur_fwd = Quaternion_forward(fp_component.rotation)
@@ -1466,7 +1466,7 @@ local function set_aim_target(unit, zone)
     last_aim_zone_blocked_frames = 0
     has_target = unit ~= nil
     if not unit then
-        silent_aim.active = false
+        quick_aim.active = false
     end
 end
 
@@ -1707,10 +1707,10 @@ local function is_reticle_on_enemy(active_class, behaviors)
     -- Stripping camera_recoil first was wrong: during smooth aimbot transitions the pre-recoil
     -- raw orientation can point near the enemy even while the visual crosshair is way above it.
 local yaw, pitch
-if cached_settings.enable_silent_aim and silent_aim.active then
+if cached_settings.enable_quick_aim and quick_aim.active then
         local recoil = unit_data_ext:read_component("recoil")
-        yaw   = silent_aim.yaw   + recoil.yaw_offset
-        pitch = silent_aim.pitch + recoil.pitch_offset
+        yaw   = quick_aim.yaw   + recoil.yaw_offset
+        pitch = quick_aim.pitch + recoil.pitch_offset
     else
         local fp_fwd = Quaternion_forward(first_person_component.rotation)
         yaw   = math_atan2(fp_fwd.y, fp_fwd.x) - HALF_PI
@@ -2994,10 +2994,10 @@ mod:hook("InputService", "_get", _get)
 mod:hook("InputService", "_get_simulate", _get_simulate)
 mod:hook("PlayerUnitInputExtension", "get_orientation", function(func, self)
     local yaw, pitch, roll = func(self)
-    if silent_aim.active and cached_settings.enable_gambits and cached_settings.enable_silent_aim then
+    if quick_aim.active and cached_settings.enable_gambits and cached_settings.enable_quick_aim then
         local player = Managers.player:local_player(1)
         if player and self._unit == player.player_unit then
-            return silent_aim.yaw, silent_aim.pitch, roll
+            return quick_aim.yaw, quick_aim.pitch, roll
         end
     end
     return yaw, pitch, roll
