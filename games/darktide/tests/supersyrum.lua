@@ -461,7 +461,7 @@ do
     }, { __call = function(_, ...) return vec(...) end })
 
     local entities = { first = true, second = true }
-    local positions = { player = vec(0, 0, 0), first = vec(-25, 40, 0), second = vec(-4.5, 99, 0) }
+    local positions = { player = vec(0, 0, 0), first = vec(-25, 40, 0), second = vec(-4.5, 99, 0), muzzle = vec(30, 4, 3) }
     local health = { first = 100, second = 100 }
     local breed = {
         name = "renegade_sniper", display_name = "sniper", tags = { special = true },
@@ -474,12 +474,26 @@ do
         recoil = { yaw_offset = 0, pitch_offset = 0 },
         sway = { offset_x = 0, offset_y = 0 },
     }
+    local muzzle_available = true
     local function extension(unit, system)
         if system == "unit_data_system" then
             if unit == "player" then
                 return { read_component = function(_, name) return components[name] end }
             end
             return unit_data
+        elseif unit == "player" and system == "visual_loadout_system" then
+            return {
+                currently_wielded_slot = function() return components.inventory.wielded_slot end,
+                source_fx_for_slot = function(_, slot)
+                    assert(slot == "slot_secondary")
+                    return muzzle_available and { _muzzle = "weapon_muzzle" } or nil
+                end,
+            }
+        elseif unit == "player" and system == "fx_system" then
+            return { vfx_spawner_unit_and_node = function(_, source)
+                assert(source == "weapon_muzzle")
+                return "muzzle", 1
+            end }
         elseif system == "health_system" and health[unit] then
             return {
                 is_alive = function() return health[unit] > 0 end,
@@ -489,7 +503,7 @@ do
         end
     end
 
-    local rects, labels, localized = {}, {}, 0
+    local rects, labels, triangles, localized = {}, {}, {}, 0
     local aim_updates, teammate_alive, aim_held = 0, true, true
     local teammate = { peer_id = function() return "peer" end, unit_is_alive = function() return teammate_alive end }
     local player = {
@@ -511,12 +525,12 @@ do
                 hit_zone_names = { afro = "afro", shield = "shield", captain_void_shield = "captain_void_shield" },
             },
             ["scripts/settings/buff/buff_settings"] = { keywords = {} },
-            ["scripts/foundation/utilities/script_gui"] = { hud_line = function() end },
             ["scripts/managers/ui/ui_fonts"] = { data_by_type = function() return { path = "test_font" } end },
         },
         globals = {
             math = setmetatable({ clamp = function(x, lo, hi) return math.max(lo, math.min(x, hi)) end }, { __index = math }),
             Unit = {
+                alive = function(unit) return positions[unit] ~= nil end,
                 node = function() return "j_head" end,
                 world_position = function(unit, node)
                     local p = positions[unit]
@@ -542,7 +556,10 @@ do
             RESOLUTION_LOOKUP = { width = 100, height = 100 },
             Color = function(...) return { ... } end,
             Localize = function(name) localized = localized + 1 return name end,
-            Gui = { rect = function(_, p, size, color) rects[#rects + 1] = { p = p, size = size, color = color } end },
+            Gui = {
+                rect = function(_, p, size, color) rects[#rects + 1] = { p = p, size = size, color = color } end,
+                triangle = function(_, a, b, c) triangles[#triangles + 1] = { a, b, c } end,
+            },
             Gui2 = {
                 slug_text_max_extents = function(_, _, _, _, options)
                     assert(type(options) == "table")
@@ -612,7 +629,7 @@ do
     tested_mod:set("triggerbot_weakspot_only", true, true)
     tested_mod:set("triggerbot_respect_priority", true, true)
     local head = { [4] = { unit = "second", zone = "head" } }
-    local torso = { [4] = { unit = "second", zone = "torso" } }
+    local torso = { [1] = vec(40, 50, 0), [4] = { unit = "second", zone = "torso" } }
     assert(not shoots(), "An empty ray should leave fire control with the player")
     ray_hits = { { [4] = {} }, head }
     assert(not shoots(), "A blocked ray should leave fire control with the player")
@@ -641,13 +658,27 @@ do
     assert(not shoots(), "Ray visualization must preserve the fire decision")
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 1 and raycasts == before + 1, "Draw the trigger ray with ESP off, using only the existing cast")
+    assert(#triangles == 2, "The orange trace should draw exactly one straight segment")
+    local function trace_endpoints()
+        local start_edge, finish_edge = triangles[#triangles - 1], triangles[#triangles]
+        return (start_edge[1] + start_edge[2]) * 0.5, (finish_edge[2] + finish_edge[3]) * 0.5
+    end
+    local start, finish = trace_endpoints()
+    assert(start.x == 30 and start.y == 34, "The line should start at the projected muzzle")
+    assert(finish.x == 40 and finish.y == 50, "The raycast endpoint should be preserved")
+    muzzle_available = false
+    now = 0.2
+    draw({}, 0, 0, { gui = {} })
+    assert(#rects == 2, "The orange trace should remain visible briefly after the last frame that cast it")
+    start = trace_endpoints()
+    assert(start.x > 50 and start.y < 50, "Missing muzzle should use the HUD anchor")
     now = 1
     draw({}, 0, 0, { gui = {} })
-    assert(#rects == 1, "Old ray traces should expire")
+    assert(#rects == 2, "Old ray traces should expire")
     tested_mod:set("show_raycast_lines", false, true)
     shoots()
     draw({}, 0, 0, { gui = {} })
-    assert(#rects == 1, "Disabling the overlay should hide ray traces immediately")
+    assert(#rects == 2, "Disabling the overlay should hide ray traces immediately")
     print("PASS Gambits ray visualization, expiry, and independent ESP toggle")
 
     tested_mod:set("priority_profile", "auto", true)
@@ -665,6 +696,7 @@ do
     rects, ray_hits = {}, nil
     aim_held, teammate_alive = true, true
     update({}, "player", 0, 0, 5)
+    ray_hits = { { [1] = vec(40, 50, 0), [4] = {} } }
     assert(not shoots(), "The aim trace alone should not satisfy the triggerbot ray")
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 2 and rects[1].color[2] == 52 and rects[2].color[2] == 255,
