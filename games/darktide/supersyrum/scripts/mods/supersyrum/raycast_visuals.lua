@@ -52,10 +52,11 @@ local function draw_line(gui, start, finish, width, color)
 
     local half_width = width / (2 * length)
     local x, y = -dy * half_width, dx * half_width
-    local a = Vector3(start.x + x, start.y + y, 0)
-    local b = Vector3(start.x - x, start.y - y, 0)
-    local c = Vector3(finish.x - x, finish.y - y, 0)
-    local d = Vector3(finish.x + x, finish.y + y, 0)
+    -- Gui.triangle uses X/Z for HUD coordinates, with the layer supplied separately.
+    local a = Vector3(start.x + x, 0, start.y + y)
+    local b = Vector3(start.x - x, 0, start.y - y)
+    local c = Vector3(finish.x - x, 0, finish.y - y)
+    local d = Vector3(finish.x + x, 0, finish.y + y)
     Gui.triangle(gui, a, b, c, 999, color)
     Gui.triangle(gui, a, c, d, 999, color)
 end

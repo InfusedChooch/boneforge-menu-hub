@@ -659,19 +659,24 @@ do
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 1 and raycasts == before + 1, "Draw the trigger ray with ESP off, using only the existing cast")
     assert(#triangles == 2, "The orange trace should draw exactly one straight segment")
+    for _, triangle in ipairs(triangles) do
+        local a, b, c = unpack(triangle)
+        local area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+        assert(area > 0, "HUD triangles must have visible area in the engine's X/Z plane")
+    end
     local function trace_endpoints()
         local start_edge, finish_edge = triangles[#triangles - 1], triangles[#triangles]
         return (start_edge[1] + start_edge[2]) * 0.5, (finish_edge[2] + finish_edge[3]) * 0.5
     end
     local start, finish = trace_endpoints()
-    assert(start.x == 30 and start.y == 34, "The line should start at the projected muzzle")
-    assert(finish.x == 40 and finish.y == 50, "The raycast endpoint should be preserved")
+    assert(start.x == 30 and start.z == 34, "The line should start at the projected muzzle")
+    assert(finish.x == 40 and finish.z == 50, "The raycast endpoint should be preserved")
     muzzle_available = false
     now = 0.2
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 2, "The orange trace should remain visible briefly after the last frame that cast it")
     start = trace_endpoints()
-    assert(start.x > 50 and start.y < 50, "Missing muzzle should use the HUD anchor")
+    assert(start.x > 50 and start.z < 50, "Missing muzzle should use the HUD anchor")
     now = 1
     draw({}, 0, 0, { gui = {} })
     assert(#rects == 2, "Old ray traces should expire")
