@@ -253,9 +253,9 @@ local loc = {
         de = "Gleicht die vorhergesagte Streuung bei aktiver Zielhilfe aus. Wähle Fadenkreuz + Streuung separat für den Triggerbot."
     },
     enable_quick_aim = {
-        en = "Enable Silent Aim",
+        en = "Enable Quick Aim",
         ru = "Включить тихий аим",
-        de = "Silent Aim aktivieren"
+        de = "Quick Aim aktivieren"
     },
     enable_quick_aim_description = {
         en = "Spoof outgoing shot orientation toward the target without snapping your camera.",
