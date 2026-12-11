@@ -203,6 +203,11 @@ return {
                         type = "checkbox",
                         default_value = true
                     },
+                    {
+                        setting_id = "enable_silent_aim",
+                        type = "checkbox",
+                        default_value = false
+                    },
                 }
             },
             {

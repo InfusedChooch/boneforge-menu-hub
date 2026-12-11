@@ -1,5 +1,5 @@
 local mod = get_mod("supersyrum")
-local config = mod:io_dofile("supersyrum/scripts/mods/supersyrum/outlines_config")
+local config = mod:io_dofile("supersyrum/scripts/mods/supersyrum/esp_data").outlines
 local refresh_interval = 0.15
 local enabled = false
 local remaining = 0
@@ -7,6 +7,7 @@ local current_system
 local applied = {}
 local templates = {}
 local emperor_slots, emperor_cover_slots = {}, {}
+local breed_overrides, variant_slots = {}, {}
 
 local function minion_alive(unit)
     return HEALTH_ALIVE and HEALTH_ALIVE[unit]
@@ -56,57 +57,109 @@ local function remove_outlines()
     applied = {}
 end
 
-local function category_for(breed, tags)
-    if breed.is_boss then
-        return "boss"
-    elseif tags.special then
-        return "special"
-    elseif tags.elite or tags.ritualist then
-        return "elite"
+local function override_for(breed_name)
+    if not breed_name then return end
+
+    local override = breed_overrides[breed_name]
+    if override == nil then
+        local prefix = "outlines_breed_" .. breed_name .. "_"
+        override = false
+        if mod:get(prefix .. "override") then
+            local distance = mod:get(prefix .. "distance") or 0
+            override = {
+                enabled = mod:get(prefix .. "enabled") ~= false,
+                distance_squared = distance > 0 and distance * distance or nil,
+                visibility = mod:get(prefix .. "visibility") or 100,
+                los_behavior = mod:get(prefix .. "los_behavior"),
+            }
+            if mod:get(prefix .. "custom_color") then
+                override.color = {
+                    (mod:get(prefix .. "color_r") or 255) / 255,
+                    (mod:get(prefix .. "color_g") or 255) / 255,
+                    (mod:get(prefix .. "color_b") or 255) / 255,
+                }
+            end
+        end
+        breed_overrides[breed_name] = override
     end
-    return "regular"
+    return override or nil
 end
 
-local function emperor_color_for(category, tags)
-    if category == "boss" then
-        if tags.witch then return "daemonhost" end
-        if tags.captain or tags.cultist_captain then return "captain" end
-        return "monstrosity"
-    elseif category == "special" then
-        if tags.disabler then return "disabler" end
-        if tags.sniper then return "sniper" end
-        return tags.far and "ranged_elite" or "specialist"
-    elseif tags.ritualist or tags.vanguard then
-        return "neutral"
-    elseif category == "elite" then
-        return (tags.far or tags.close) and "ranged_elite" or "melee_elite"
-    elseif tags.horde or tags.roamer then
-        return tags.far and "ranged_regular" or "melee_regular"
+local function has_line_of_sight(options, position)
+    if not options.physics_world then return false end
+
+    if not options.eye_position then
+        local camera_manager = Managers.state.camera
+        local viewport = options.viewport
+        local camera = camera_manager and viewport and camera_manager:camera(viewport)
+        options.eye_position = camera and Camera.world_position(camera)
+            or options.player_position + Vector3(0, 0, 1)
     end
-    return "neutral"
+    local offset = position + Vector3(0, 0, 1) - options.eye_position
+    local distance = Vector3.length(offset)
+    return distance <= 0.001 or not PhysicsWorld.raycast(
+        options.physics_world, options.eye_position, offset / distance, distance,
+        "any", "types", "statics", "collision_filter", "filter_ray_aim_assist_line_of_sight"
+    )
 end
 
-local function wanted_slot(unit, extension, player_position, distance_squared, slots, preset_slots)
+local function colored_slot(slot, breed_name, custom_rgb, visibility)
+    if not custom_rgb and visibility >= 100 then return slot end
+
+    local name = custom_rgb and "supersyrum_outline_breed_" .. breed_name
+        or slot .. "_visibility_" .. visibility
+    if not variant_slots[name] then
+        local template = templates[slot]
+        local rgb = custom_rgb or template.color
+        local strength = visibility / 100
+        templates[name] = {
+            priority = template.priority,
+            color = { rgb[1] * strength, rgb[2] * strength, rgb[3] * strength },
+            material_layers = template.material_layers,
+            visibility_check = template.visibility_check,
+        }
+        variant_slots[name] = true
+    end
+    return name
+end
+
+local function wanted_slot(unit, extension, options)
     if extension.name ~= "MinionOutlineExtension" or not minion_alive(unit) then
-        return
-    end
-
-    local position = Unit.world_position(unit, 1)
-    if Vector3.length_squared(position - player_position) > distance_squared then
         return
     end
 
     local data = ScriptUnit.has_extension(unit, "unit_data_system")
     local breed = data and data:breed()
-    if breed and (not extension.outline_config or ScriptUnit.has_extension(unit, "visual_loadout_system")) then
-        local tags = breed.tags or {}
-        local category = category_for(breed, tags)
-        local slot = slots[category]
-        if slot and preset_slots then
-            return preset_slots[emperor_color_for(category, tags)]
-        end
-        return slot
+    if not breed or (extension.outline_config and not ScriptUnit.has_extension(unit, "visual_loadout_system")) then
+        return
     end
+
+    local category = config.category_for(breed)
+    local override = override_for(breed.name)
+    if (override and not override.enabled) or (not override and not options.categories[category]) then
+        return
+    end
+
+    local distance_squared = options.distance_squared
+    local visibility = options.visibility
+    if override and not options.global_override then
+        distance_squared = override.distance_squared or distance_squared
+        visibility = override.visibility
+    end
+    if visibility <= 0 then return end
+
+    local position = Unit.world_position(unit, 1)
+    if Vector3.length_squared(position - options.player_position) > distance_squared then
+        return
+    end
+
+    local los = override and override.los_behavior
+    local needs_los = los == "enabled" or (los ~= "disabled" and options.require_los)
+    if needs_los and not has_line_of_sight(options, position) then return end
+
+    local preset = options.preset_slots
+    local slot = preset and preset[config.emperor_color_for(category, breed.tags or {})] or options.slots[category]
+    return colored_slot(slot, breed.name, override and override.color, visibility)
 end
 
 local function update(dt)
@@ -147,14 +200,21 @@ local function update(dt)
         preset_slots = suffix == "_cover" and emperor_cover_slots or emperor_slots
     end
     local slots = {}
+    local categories = {}
     for _, category in ipairs(config.categories) do
         local id = "outlines_" .. category.id
-        if mod:get(id .. "_enabled") then
-            local color = mod:get(id .. "_color") or category.color
-            local slot = "supersyrum_outline_" .. color .. suffix
-            slots[category.id] = templates[slot] and slot or "supersyrum_outline_" .. category.color .. suffix
-        end
+        categories[category.id] = mod:get(id .. "_enabled")
+        local color = mod:get(id .. "_color") or category.color
+        local slot = "supersyrum_outline_" .. color .. suffix
+        slots[category.id] = templates[slot] and slot or "supersyrum_outline_" .. category.color .. suffix
     end
+    local global_override = mod:get("outlines_global_override")
+    local options = {
+        player_position = player_position, viewport = player.viewport_name, physics_world = system._physics_world,
+        distance_squared = distance_squared, categories = categories, slots = slots, preset_slots = preset_slots,
+        global_override = global_override, visibility = global_override and mod:get("outlines_global_visibility") or 100,
+        require_los = mod:get("outlines_require_line_of_sight"),
+    }
 
     local units = system._unit_extension_data
     for unit in pairs(applied) do
@@ -165,7 +225,7 @@ local function update(dt)
     local enemy_sides = player_side.enemy_sides_lookup
     for unit, extension in pairs(units) do
         local slot = enemy_sides[sides[unit]]
-            and wanted_slot(unit, extension, player_position, distance_squared, slots, preset_slots)
+            and wanted_slot(unit, extension, options)
         local old = applied[unit]
         if old and old ~= slot then
             system:remove_outline(unit, old)
@@ -192,5 +252,13 @@ return {
         enabled = value
         remaining = 0
     end,
-    refresh = function() remaining = 0 end,
+    refresh = function()
+        remove_outlines()
+        breed_overrides = {}
+        for slot in pairs(variant_slots) do
+            templates[slot] = nil
+        end
+        variant_slots = {}
+        remaining = 0
+    end,
 }

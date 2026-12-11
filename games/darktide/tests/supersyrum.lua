@@ -1,8 +1,12 @@
-local test_outlines = {}
-local bundled_dir = "supersyrum/vendor/emperor_vision/"
-local standalone_dir = "emperor_vision/scripts/mods/emperor_vision/"
+local enemy_breed_path = "scripts/settings/breed/breeds"
+local breed_settings_path = "scripts/settings/breed/breed_settings"
+local test_breeds = {
+    renegade_sniper = { breed_type = "minion", tags = { special = true, sniper = true } },
+    chaos_poxwalker = { breed_type = "minion", tags = { horde = true } },
+    human = { breed_type = "player" },
+}
 
-local function load_supersyrum(legacy, saved, disabled, outline_sources, expected_directory, game_api)
+local function load_supersyrum(legacy, saved, disabled, game_api)
     local strings, env
     local hooks, player_calls = {}, 0
     local player
@@ -17,7 +21,6 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
         io_dofile = function(_, path) return setfenv(assert(loadfile(path .. ".lua")), env)() end,
         original_require = function(_, path) return game_api and game_api.modules[path] or {} end,
         command = function() end,
-        info = function(self, _, directory) self.outline_directory = directory end,
     }
 
     local function record_hook(_, class, method, callback)
@@ -49,35 +52,24 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
         CLASS = { OutlineSystem = "OutlineSystem" },
         ALIVE = { player = true },
         HEALTH_ALIVE = { existing_enemy = true, new_enemy = true },
-        test_outlines = test_outlines,
         Application = { user_setting = function(key)
             if key == "language_id" then return "en" end
             assert(key == "mods_settings")
             return legacy
         end },
-        Mods = { lua = {
-            loadstring = loadstring,
-            io = { open = function(path)
-                local directory, name = path:match("^%.%./mods/(.*/)([^/]+)%.lua$")
-                local files = outline_sources and outline_sources[directory]
-                local source = files and files[name]
-                if source then
-                    return { read = function() return source end, close = function() end }
-                end
-            end },
-        } },
         Managers = { player = { local_player = function()
             player_calls = player_calls + 1
             return player
         end } },
-        require = function(path) return game_api and game_api.modules[path] or {} end,
+        require = function(path)
+            if path == enemy_breed_path then return test_breeds end
+            if path == breed_settings_path then return { types = { minion = "minion" } } end
+            return game_api and game_api.modules[path] or {}
+        end,
         fassert = assert,
         get_mod = function(id)
             if id == "DMF" then
                 return { get = function() return disabled end }
-            end
-            if id == "emperor_vision" then
-                return nil
             end
             assert(id == "supersyrum", id)
             return mod
@@ -89,12 +81,7 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             local data = mod:io_dofile(paths.mod_data)
             assert(data.name == "SuperSyrum" and data.is_togglable)
             local widgets = data.options.widgets
-            local pages = { "esp_options", "gambits_options", "gambits_profiles", "native_outline_options" }
-            if expected_directory then
-                for _, id in ipairs({ "outline_options", "outline_bosses", "outline_elites", "outline_specials", "outline_other" }) do
-                    table.insert(pages, id)
-                end
-            end
+            local pages = { "esp_options", "gambits_options", "gambits_profiles", "native_outline_options", "outline_enemy_options" }
             assert(#widgets == #pages)
             for i, id in ipairs(pages) do
                 assert(widgets[i].setting_id == id and widgets[i].tab == strings[id].en)
@@ -102,18 +89,22 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
             assert(widgets[1].sub_widgets[1].setting_id == "enable_esp")
             assert(widgets[1].sub_widgets[3].setting_id == "basic_box_options")
             local styles = widgets[1].sub_widgets[2].options
-            assert(#styles == (expected_directory and 3 or 2) and styles[1].value == "outlines")
+            assert(#styles == 2 and styles[1].value == "outlines" and styles[2].value == "basic_boxes")
             assert(widgets[4].sub_widgets[1].setting_id == "outlines_range")
             local preset = widgets[4].sub_widgets[3]
             assert(preset.setting_id == "outlines_color_preset", "Outlines must offer the preset without local files")
             assert(preset.default_value == "custom" and preset.options[2].value == "emperor_vision")
             local color_options = {}
-            for i = 4, #widgets[4].sub_widgets do
+            for i = 4, 7 do
                 local options = widgets[4].sub_widgets[i].sub_widgets[2].options
                 assert(not color_options[options[1]], "Outline dropdowns must have independent option entries")
                 color_options[options[1]] = true
                 for _, option in ipairs(options) do assert(strings[option.text].en) end
             end
+            local enemies = widgets[5].sub_widgets
+            assert(#enemies == 2 and enemies[1].setting_id == "outlines_breed_chaos_poxwalker_override")
+            assert(enemies[2].setting_id == "outlines_breed_renegade_sniper_override")
+            assert(enemies[2].sub_widgets[4].options[2].value == "enabled")
             assert(widgets[2].sub_widgets[1].setting_id == "enable_gambits")
             assert(widgets[2].sub_widgets[2].setting_id == "priority_profile")
             assert(widgets[2].sub_widgets[3].setting_id == "gambits_activation")
@@ -127,12 +118,6 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
                     assert(raycast.options[i].value == mode and strings[raycast.options[i].text].en)
                 end
             end
-            if expected_directory then
-                for i, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
-                    local widget = widgets[5 + i].sub_widgets[1]
-                    assert(widget.setting_id == "emperor_vision_" .. breed .. "_group" and widget.tab == nil)
-                end
-            end
             apply_defaults(widgets)
             mod:io_dofile(paths.mod_script)
         end,
@@ -144,7 +129,6 @@ local function load_supersyrum(legacy, saved, disabled, outline_sources, expecte
     setfenv(assert(loadfile("supersyrum/supersyrum.mod")), env)().run()
     assert(registered)
     mod.on_all_mods_loaded()
-    assert(mod.outline_directory == expected_directory, "Emperor Vision should load from the expected directory")
 
     return mod, hooks, function() return player_calls end, function(value) player = value end, env
 end
@@ -200,132 +184,68 @@ upgradable.enable_gambits = true
 load_supersyrum(legacy, upgradable, disabled)
 assert(upgradable.draw_box == true and upgradable.enable_gambits == true)
 
-local outline_files = {
-    emperor_vision_localization = [[return { color = { en = "Outline Color" } }]],
-    emperor_vision_config = [[
-        return {
-            default_color = 120,
-            UNKNOWN_BREED_KEY = "unknown",
-            get_setting_ids = function(breed) return { group = breed .. "_group" } end,
-            get_ordered_breed_entries = function()
-                return {
-                    { breed_name = "boss", category = "captain" },
-                    { breed_name = "elite", category = "far" },
-                    { breed_name = "special", category = "disabler" },
-                }
-            end,
-        }
-    ]],
-    emperor_vision_data = [[
-        local mod = get_mod("emperor_vision")
-        local config = mod:io_dofile("emperor_vision/scripts/mods/emperor_vision/emperor_vision_config")
-        local widgets = {
-            { setting_id = "color", title = mod:localize("color"), localize = false,
-              type = "numeric", default_value = config.default_color },
-        }
-        for _, breed in ipairs({ "boss", "elite", "special", "unknown" }) do
-            widgets[#widgets + 1] = {
-                setting_id = config.get_setting_ids(breed).group,
-                tab = breed, title = breed, type = "group", localize = false,
-                sub_widgets = {
-                    { setting_id = breed .. "_enabled", title = "Enabled", localize = false,
-                      type = "checkbox", default_value = true },
-                },
-            }
-        end
-        return { options = { widgets = widgets } }
-    ]],
-    emperor_vision = [[
-        local mod = get_mod("emperor_vision")
-        mod.on_enabled = function() mod.enabled = true end
-        mod.on_disabled = function()
-            mod.enabled = false
-            for unit in pairs(test_outlines) do
-                test_outlines[unit] = nil
-            end
-        end
-        mod:hook_safe(CLASS.OutlineSystem, "on_add_extension", function(_, _, unit, extension_name)
-            if mod.enabled and extension_name == "MinionOutlineExtension" then
-                test_outlines[unit] = true
-            end
-        end)
-        mod.on_setting_changed = function(id)
-            assert(id == "color" and mod:get(id) == 77)
-        end
-    ]],
+local legacy_vision = {
+    emperor_vision = {
+        use_global_outline_override = true, global_outline_distance = 80, global_outline_visibility = 60,
+        require_line_of_sight = true, breed_renegade_sniper_enabled = false,
+        breed_renegade_sniper_distance = 32, breed_renegade_sniper_visibility = 75,
+        breed_renegade_sniper_los_behavior = "disabled",
+        breed_renegade_sniper_color_r = 90, breed_renegade_sniper_color_g = 170, breed_renegade_sniper_color_b = 250,
+    },
 }
-local outline_settings = { esp_style = "emperor_vision" }
-local inherited_outline = { emperor_vision = { color = 65, special_enabled = false } }
-local integrated, integrated_hooks, integrated_calls, set_player =
-    load_supersyrum(inherited_outline, outline_settings, {}, { [bundled_dir] = outline_files }, bundled_dir)
-local draw_boxes = integrated_hooks["HudElementCrosshair.update"]
-local add_extension = integrated_hooks["OutlineSystem.on_add_extension"]
-local outline_system = { _unit_extension_data = {
-    existing_enemy = { name = "MinionOutlineExtension" },
-    dead_enemy = { name = "MinionOutlineExtension" },
-    prop = { name = "PropOutlineExtension" },
-} }
-assert(outline_settings.esp_style == "emperor_vision" and integrated.outlines_active)
-add_extension(outline_system, nil, "existing_enemy", "MinionOutlineExtension")
-assert(test_outlines.existing_enemy)
-assert(outline_settings.emperor_vision_color == 65, "Emperor Vision settings should migrate")
-assert(outline_settings.emperor_vision_special_enabled == false, "Moved outline settings should migrate")
-integrated:set("emperor_vision_color", 77, true)
-draw_boxes()
-assert(integrated_calls() == 0, "Boxes should be hidden when Emperor Vision is drawing")
+local sniper_prefix = "outlines_breed_renegade_sniper_"
+local migrated = {
+    esp_style = "emperor_vision", enable_esp = false, draw_box = false, outlines_range = 54,
+    outlines_through_cover = true, outlines_elite_color = "red", outlines_special_enabled = false,
+}
+local migrated_mod = load_supersyrum(legacy_vision, migrated, {})
+assert(migrated.esp_style == "outlines" and migrated.outlines_color_preset == "emperor_vision")
+assert(not migrated_mod.outlines_active and migrated.enable_esp == false and migrated.draw_box == false)
+assert(migrated.outlines_range == 54 and migrated.outlines_through_cover == true)
+assert(migrated.outlines_elite_color == "red" and migrated.outlines_special_enabled == false)
+migrated_mod:set("enable_esp", true, true)
+assert(migrated_mod.outlines_active)
+migrated_mod:set("esp_style", "basic_boxes", true)
+assert(not migrated_mod.outlines_active and migrated.outlines_color_preset == "emperor_vision")
+migrated_mod:set("outlines_color_preset", "custom", true)
+load_supersyrum(legacy_vision, migrated, {})
+assert(migrated.esp_style == "basic_boxes" and migrated.outlines_color_preset == "custom")
+assert(migrated.draw_box == false and migrated.outlines_elite_color == "red")
 
-integrated:set("enable_gambits", false)
-integrated.on_setting_changed("enable_gambits")
-assert(integrated.outlines_active)
-integrated:set("esp_style", "basic_boxes")
-integrated.on_setting_changed("esp_style")
-assert(not integrated.outlines_active and not outline_settings.enable_gambits)
-assert(not test_outlines.existing_enemy)
-draw_boxes()
-assert(integrated_calls() == 1)
+local original_range = { esp_style = "emperor_vision" }
+assert(load_supersyrum(legacy_vision, original_range, {}).outlines_active)
+assert(original_range.outlines_range == 80 and original_range.outlines_color_preset == "emperor_vision")
+assert(original_range.outlines_global_override and original_range.outlines_global_visibility == 60)
+assert(original_range.outlines_require_line_of_sight and original_range[sniper_prefix .. "override"])
+assert(original_range[sniper_prefix .. "enabled"] == false and original_range[sniper_prefix .. "los_behavior"] == "disabled")
+assert(original_range[sniper_prefix .. "visibility"] == 75 and original_range[sniper_prefix .. "distance"] == 32)
+assert(original_range[sniper_prefix .. "custom_color"] and original_range[sniper_prefix .. "color_r"] == 90)
+assert(original_range[sniper_prefix .. "color_g"] == 170 and original_range[sniper_prefix .. "color_b"] == 250)
+assert(original_range.outlines_breed_chaos_poxwalker_override == false)
 
-integrated:set("esp_style", "emperor_vision")
-integrated.on_setting_changed("esp_style")
-assert(integrated.outlines_active)
-add_extension(outline_system, nil, "new_enemy", "MinionOutlineExtension")
-assert(test_outlines.new_enemy)
-local update_outlines = integrated_hooks["OutlineSystem.update"] or function() end
-update_outlines(outline_system)
-assert(not test_outlines.existing_enemy, "Restoration should wait for the local player")
-set_player({ player_unit = "player" })
-update_outlines(outline_system)
-assert(test_outlines.existing_enemy, "Returning to Emperor Vision should restore already-spawned enemies")
-assert(not test_outlines.dead_enemy and not test_outlines.prop)
-integrated:set("enable_esp", false)
-integrated.on_setting_changed("enable_esp")
-assert(not integrated.outlines_active)
-update_outlines(outline_system)
-assert(next(test_outlines) == nil)
-local calls_before_draw = integrated_calls()
-draw_boxes()
-assert(integrated_calls() == calls_before_draw)
+local adapter_range = {
+    esp_style = "emperor_vision", emperor_vision_use_global_outline_override = true,
+    emperor_vision_global_outline_distance = 150, emperor_vision_breed_renegade_sniper_enabled = true,
+    outlines_breed_renegade_sniper_distance = 20,
+}
+load_supersyrum(legacy_vision, adapter_range, {})
+assert(adapter_range.outlines_range == 120, "Imported ranges must respect the native limit")
+assert(adapter_range[sniper_prefix .. "enabled"] == true, "Embedded settings should override standalone settings")
+assert(adapter_range[sniper_prefix .. "distance"] == 20, "The import must preserve existing native overrides")
 
-integrated:set("enable_esp", true)
-integrated.on_setting_changed("enable_esp")
-integrated.on_disabled()
-assert(not integrated.outlines_active)
-integrated.on_enabled()
-assert(integrated.outlines_active)
-integrated.toggle_emperor_vision()
-assert(not integrated.outlines_active and not outline_settings.enable_esp)
-integrated.on_unload()
+local disabled_override = { esp_style = "emperor_vision", emperor_vision_use_global_outline_override = false }
+load_supersyrum(legacy_vision, disabled_override, {})
+assert(disabled_override.outlines_range == 45, "An explicit disabled override takes precedence")
 
-local standalone = { [standalone_dir] = outline_files }
-assert(load_supersyrum({}, { esp_style = "emperor_vision" }, {}, standalone, standalone_dir).outlines_active)
+local style_only = { esp_style = "emperor_vision" }
+assert(load_supersyrum({}, style_only, {}).outlines_active)
+assert(style_only.esp_style == "outlines" and style_only.outlines_color_preset == "emperor_vision")
 
-local incomplete = { emperor_vision = [[error("Incomplete renderer must never be executed")]] }
-local migrated = { esp_style = "emperor_vision" }
-assert(load_supersyrum({}, migrated, {}, { [bundled_dir] = incomplete }).outlines_active)
-assert(migrated.esp_style == "outlines")
-standalone[bundled_dir] = incomplete
-assert(load_supersyrum({}, {}, {}, standalone, standalone_dir).outlines_active)
-standalone[bundled_dir] = outline_files
-assert(load_supersyrum({}, {}, {}, standalone, bundled_dir).outlines_active)
+local partial_color = { esp_style = "emperor_vision", emperor_vision_breed_renegade_sniper_color_g = 33 }
+load_supersyrum({}, partial_color, {})
+assert(partial_color[sniper_prefix .. "custom_color"])
+assert(partial_color[sniper_prefix .. "color_r"] == 255 and partial_color[sniper_prefix .. "color_g"] == 33
+    and partial_color[sniper_prefix .. "color_b"] == 0, "Missing color channels should use the breed preset")
 
 local native, _, _, set_local_player, game = load_supersyrum({}, {}, {})
 game.Managers.player.local_player_safe = function()
@@ -408,6 +328,7 @@ assert(outline_templates[red_cover].material_layers[2] == "minion_outline_revers
 minion("gunner", enemy_side, 6, { elite = true, far = true })
 minion("shotgunner", enemy_side, 6, { elite = true, close = true })
 minion("sniper", enemy_side, 6, { special = true, sniper = true })
+breeds.sniper.name = "renegade_sniper"
 minion("hound", enemy_side, 6, { special = true, disabler = true })
 minion("daemonhost", enemy_side, 6, { witch = true, monster = true })
 breeds.daemonhost.is_boss = true
@@ -444,6 +365,55 @@ assert(system:has_outline("regular", "supersyrum_outline_white_cover"))
 native:set("enable_esp", false, true)
 assert(#units.regular.outlines == 0 and system:has_outline("specialist", stock_ping))
 assert(native:get("enable_gambits"))
+
+native:set("enable_esp", true, true)
+native:set("outlines_color_preset", "emperor_vision", true)
+native:set("outlines_special_enabled", false, true)
+native:set(sniper_prefix .. "override", true, true)
+native:set(sniper_prefix .. "distance", 5, true)
+native.update(0.01)
+assert(#units.sniper.outlines == 0, "Per-enemy range must exclude a distant enemy")
+native:set(sniper_prefix .. "distance", 12, true)
+native:set(sniper_prefix .. "custom_color", true, true)
+native:set(sniper_prefix .. "color_r", 140, true)
+native:set(sniper_prefix .. "color_g", 80, true)
+native:set(sniper_prefix .. "color_b", 40, true)
+native:set(sniper_prefix .. "visibility", 50, true)
+native.update(0.01)
+expect_rgb("sniper", 70, 40, 20)
+assert(#units.hound.outlines == 0, "The override must leave other enemies in the category alone")
+native:set(sniper_prefix .. "color_r", 60, true)
+native.update(0.01)
+expect_rgb("sniper", 30, 40, 20)
+native:set("outlines_global_override", true, true)
+native:set("outlines_global_visibility", 25, true)
+native:set(sniper_prefix .. "distance", 5, true)
+native.update(0.01)
+expect_rgb("sniper", 15, 20, 10)
+
+system._physics_world = {}
+setmetatable(game.Vector3, { __call = function() return 0 end })
+game.Vector3.length = math.abs
+local blocked = true
+game.PhysicsWorld.raycast = function(world, origin, direction, distance, mode)
+    assert(world == system._physics_world and origin == 0 and direction == 1 and distance > 0 and mode == "any")
+    return blocked
+end
+native:set(sniper_prefix .. "los_behavior", "enabled", true)
+native.update(0.01)
+assert(#units.sniper.outlines == 0, "A blocked line of sight must remove the outline")
+blocked = false
+native.update(0.2)
+expect_rgb("sniper", 15, 20, 10)
+native:set("outlines_require_line_of_sight", true, true)
+native:set(sniper_prefix .. "los_behavior", "disabled", true)
+blocked = true
+native.update(0.01)
+expect_rgb("sniper", 15, 20, 10)
+native:set(sniper_prefix .. "enabled", false, true)
+native.update(0.01)
+assert(#units.sniper.outlines == 0 and system:has_outline("specialist", stock_ping))
+print("PASS per-enemy outline overrides, line of sight, visibility, and preset colors")
 
 do
     local vector_mt = {}
@@ -577,7 +547,7 @@ do
         specials_only = false, ranged_regular_targeted_only = false,
         enable_fov_check = false, disable_when_teammates_are_dead = "change_fov", teammates_dead_fov_angle = 20,
     }
-    local tested_mod, registered_hooks, _, set_player, game = load_supersyrum({}, settings, {}, nil, nil, game_api)
+    local tested_mod, registered_hooks, _, set_player, game = load_supersyrum({}, settings, {}, game_api)
     set_player(player)
     game.Managers.player.local_player_safe = function() return player end
     game.Managers.player.human_players = function() return { player, teammate } end
@@ -709,6 +679,5 @@ do
 end
 
 print("PASS SuperSyrum registration, feature toggles, and settings migration")
-print("PASS Emperor Vision activation, Basic Boxes switching, and independent Gambits toggle")
-print("PASS embedded Emperor Vision, standalone compatibility, and incomplete-copy fallback")
+print("PASS legacy Emperor Vision style and global range migration")
 print("PASS native outlines and Emperor Vision colors without external files, including filters, switches, and stock pings")

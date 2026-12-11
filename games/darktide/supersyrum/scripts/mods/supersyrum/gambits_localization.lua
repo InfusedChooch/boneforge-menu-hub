@@ -252,6 +252,16 @@ local loc = {
         ru = "Компенсирует прогнозируемый разброс при автоприцеливании. Для триггербота выберите Прицел + разброс отдельно.",
         de = "Gleicht die vorhergesagte Streuung bei aktiver Zielhilfe aus. Wähle Fadenkreuz + Streuung separat für den Triggerbot."
     },
+    enable_silent_aim = {
+        en = "Enable Silent Aim",
+        ru = "Включить тихий аим",
+        de = "Silent Aim aktivieren"
+    },
+    enable_silent_aim_description = {
+        en = "Spoof outgoing shot orientation toward the target without snapping your camera.",
+        ru = "Подменяет направление выстрела в сторону цели без резкого поворота камеры.",
+        de = "Lenkt die Schussrichtung auf das Ziel, ohne die Kamera sichtbar zu bewegen."
+    },
     wait_for_crits = {
         en = "Wait for Surgical Crits",
         ru = "Ждать критов (Хирург)",

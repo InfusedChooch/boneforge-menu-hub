@@ -9,9 +9,22 @@ local strings = {
     esp_style = { en = "ESP Style" },
     esp_style_description = { en = "Choose colored enemy silhouettes or the Basic Boxes display below." },
     esp_outlines = { en = "SuperSyrum Outlines" },
-    esp_emperor_vision = { en = "Emperor Vision (local)" },
     esp_basic_boxes = { en = "Basic Boxes" },
     basic_box_options = { en = "Basic Boxes Display" },
+    -- Basic Boxes strings adapted from gir489's ESP. See LICENSE.
+    draw_box = { en = "Draw Box" },
+    draw_name = { en = "Draw Name" },
+    boss_color_mode = { en = "Boss Color Scheme" },
+    elite_color_mode = { en = "Elite Color Scheme" },
+    special_color_mode = { en = "Special Color Scheme" },
+    color_green_red = { en = "Green → Red" },
+    color_orange_red = { en = "Orange → Red" },
+    color_purple_red = { en = "Purple → Red" },
+    color_cyan_red = { en = "Cyan → Red" },
+    color_yellow_red = { en = "Yellow → Red" },
+    color_blue_red = { en = "Blue → Red" },
+    color_white_red = { en = "White → Red" },
+    color_pink_red = { en = "Pink → Red" },
     native_outline_options = { en = "Outlines" },
     outlines_range = { en = "Maximum Range (meters)" },
     outlines_through_cover = { en = "Show Through Cover" },
@@ -37,11 +50,22 @@ local strings = {
     outlines_color_white = { en = "White" },
     outlines_color_red = { en = "Red" },
     outlines_color_lime = { en = "Lime" },
-    outline_options = { en = "Emperor Vision" },
-    outline_bosses = { en = "Boss Outlines" },
-    outline_elites = { en = "Elite Outlines" },
-    outline_specials = { en = "Special Outlines" },
-    outline_other = { en = "Other Outlines" },
+    outlines_require_line_of_sight = { en = "Require Line of Sight" },
+    outlines_global_override = { en = "Use Global Range and Visibility" },
+    outlines_global_override_description = { en = "Apply the maximum range and visibility below to every enemy. Per-enemy color and line-of-sight settings still apply." },
+    outlines_global_visibility = { en = "Global Visibility (%)" },
+    outline_enemy_options = { en = "Enemy Overrides" },
+    outlines_enemy_enabled = { en = "Show This Enemy" },
+    outlines_enemy_distance = { en = "Maximum Range (0 uses global)" },
+    outlines_enemy_visibility = { en = "Visibility (%)" },
+    outlines_enemy_los_behavior = { en = "Line of Sight" },
+    outlines_enemy_los_global = { en = "Use Global Setting" },
+    outlines_enemy_los_enabled = { en = "Require" },
+    outlines_enemy_los_disabled = { en = "Skip Check" },
+    outlines_enemy_custom_color = { en = "Use Custom RGB" },
+    outlines_enemy_color_r = { en = "Red" },
+    outlines_enemy_color_g = { en = "Green" },
+    outlines_enemy_color_b = { en = "Blue" },
     gambits_options = { en = "Gambits" },
     gambits_activation = { en = "Activation Keys" },
     gambits_profiles = { en = "Target Profiles" },
@@ -49,11 +73,9 @@ local strings = {
     enable_gambits_description = { en = "Enable targeting, firing, and guard assists." },
 }
 
-for _, source in ipairs({ "esp_localization", "gambits_localization" }) do
-    for key, value in pairs(mod:io_dofile(path .. source)) do
-        assert(strings[key] == nil, "Duplicate SuperSyrum localization key: " .. key)
-        strings[key] = value
-    end
+for key, value in pairs(mod:io_dofile(path .. "gambits_localization")) do
+    assert(strings[key] == nil, "Duplicate SuperSyrum localization key: " .. key)
+    strings[key] = value
 end
 
 return strings
